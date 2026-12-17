@@ -56,7 +56,7 @@ nav.abas button.ativa .ico svg{stroke:#6C1C65;fill:#6C1C65}
 .linha-msg{display:flex;gap:8px}.linha-msg input{flex:1}
 h2{color:var(--roxo)}
 .aviso{background:#faf3f9;border:1px solid var(--borda);border-radius:10px;padding:10px;font-size:13px}
-html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}input,textarea,select{font-size:16px}.btn-sec{display:block;width:100%;padding:13px;margin-top:10px;background:#fff;color:#6C1C65;border:2px solid #6C1C65;border-radius:12px;font-weight:600;font-size:15px;cursor:pointer}.btn-sec:active{background:#f7eef6}
+html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;overscroll-behavior:none}input,textarea,select{font-size:16px}.btn-sec{display:block;width:100%;padding:13px;margin-top:10px;background:#fff;color:#6C1C65;border:2px solid #6C1C65;border-radius:12px;font-weight:600;font-size:15px;cursor:pointer}.btn-sec:active{background:#f7eef6}
 </style>
 </head>
 <body>
@@ -65,6 +65,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-beh
   <img class="logo" data-logo="icone" alt="JMUT">
   <h1>REDE SOCIAL CRISTÃ JMUT</h1></button>
   <div class="atalhos">
+    <button class="btn sec peq" title="Atualizar" onclick="recarregar()">↻ Atualizar</button>
     <button class="btn sec peq" onclick="mostrar('instalar')">Instalar</button>
     <button class="btn sec peq" onclick="mostrar('ajuda')">Ajuda</button>
   </div>
@@ -640,6 +641,32 @@ async function demoApi(acao, p) {
 }
 
 if (token) recarregar(); else telaEntrada();
+
+// Puxar para atualizar (como nas outras redes sociais)
+(function(){
+  let inicioY=null, puxando=false;
+  const ind=document.createElement('div');
+  ind.id='ptr'; ind.textContent='↓ Puxa para atualizar';
+  ind.style.cssText='position:fixed;top:0;left:50%;transform:translate(-50%,-60px);background:#6C1C65;color:#fff;padding:8px 18px;border-radius:99px;font-size:13px;font-weight:600;z-index:30;transition:transform .2s;pointer-events:none';
+  document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(ind));
+  document.addEventListener('touchstart',e=>{ if(window.scrollY<=0) inicioY=e.touches[0].clientY; },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(inicioY===null||window.scrollY>0) return;
+    const dy=e.touches[0].clientY-inicioY;
+    if(dy>20){ puxando=true; ind.style.transform='translate(-50%,'+Math.min(14,dy-40)+'px)';
+      ind.textContent=dy>90?'↻ Solta para atualizar':'↓ Puxa para atualizar'; }
+  },{passive:true});
+  document.addEventListener('touchend',async e=>{
+    if(!puxando){inicioY=null;return;}
+    const dy=e.changedTouches[0].clientY-(inicioY||0);
+    inicioY=null; puxando=false;
+    if(dy>90 && typeof dados!=='undefined' && dados){
+      ind.textContent='↻ A atualizar…'; ind.style.transform='translate(-50%,14px)';
+      try{ await recarregar(); }catch(_){}
+    }
+    ind.style.transform='translate(-50%,-60px)';
+  },{passive:true});
+})();
 </script>
 </body>
 </html>
