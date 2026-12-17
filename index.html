@@ -30,9 +30,16 @@ main{max-width:680px;margin:0 auto;padding:16px 14px 96px}
 .selo{display:inline-flex;vertical-align:-3px;margin-left:4px}
 .meta{color:var(--cinza);font-size:12px}
 .acoes{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-nav.abas{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--borda);display:flex;z-index:5}
-nav.abas button{flex:1;background:none;border:0;padding:10px 2px;font-size:11px;color:var(--cinza);position:relative}
+nav.abas{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--borda);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 14px rgba(108,28,101,.07)}
+nav.abas button{flex:1;background:none;border:0;padding:7px 2px 6px;font-size:11px;color:var(--cinza);position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-family:inherit}
+nav.abas button .ico{font-size:21px;line-height:1.15}
 nav.abas button.ativa{color:var(--roxo);font-weight:700}
+nav.abas button.ativa .ico{background:#f3e6f1;border-radius:99px;padding:1px 14px}
+#menuMais{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9;display:flex;align-items:flex-end}
+#menuMais .folha{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+#menuMais .folha h3{margin:4px 6px 10px;color:var(--roxo)}
+#menuMais .item{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;border-bottom:1px solid var(--borda);padding:14px 8px;font-size:16px;text-align:left;cursor:pointer;font-family:inherit;color:#222}
+#menuMais .item .ico{font-size:22px;width:30px;text-align:center}
 .badge{position:absolute;top:4px;right:calc(50% - 22px);background:var(--roxo);color:#fff;border-radius:99px;font-size:10px;padding:1px 6px}
 .entrada{max-width:420px;margin:30px auto;padding:16px;text-align:center}
 .entrada img.logo{width:150px;height:150px;border-radius:28px}
@@ -63,6 +70,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-beh
   <button class="btn sec peq" onclick="sairPreview()">Voltar à direção</button></div>
 <main id="app"></main>
 <nav class="abas oculto" id="abas"></nav>
+<div id="menuMais" class="oculto"></div>
 <div id="fotoTotal" class="oculto" onclick="this.classList.add('oculto')">
   <button aria-label="Fechar">×</button><img id="fotoTotalImg" alt="Foto em tamanho total">
 </div>
@@ -194,16 +202,34 @@ function desenhar() {
   $('#topo').classList.remove('oculto'); $('#abas').classList.remove('oculto');
   const naoLidasMsg = dados.mensagens.filter(m => m.paraId === dados.eu.id && !m.lida).length;
   const naoLidos = dados.notificacoes.filter(n => !n.lida).length;
-  const abas = [['mural','Mural'],['mensagens','Mensagens',naoLidasMsg],['palavra','Palavra'],
-    ['oracao','Oração'],['alertas','Alertas',naoLidos],['perfil','Perfil']];
-  if (souAdmin()) abas.push(['direcao','Direção']);
-  if (souDirecao()) abas.push(['acesso','Acesso']);
-  $('#abas').innerHTML = abas.map(([v, rotulo, badge]) =>
-    `<button class="${vista === v ? 'ativa' : ''}" onclick="mostrar('${v}')">${rotulo}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('');
+  const ICONES = { mural:'🏠', mensagens:'💬', palavra:'📖', oracao:'🙏', alertas:'🔔', perfil:'👤', direcao:'🛡️', acesso:'🔑', instalar:'⬇️', ajuda:'❓' };
+  const principais = [['mural','Mural'],['mensagens','Mensagens',naoLidasMsg],['palavra','Palavra'],
+    ['oracao','Oração'],['perfil','Perfil']];
+  const extras = [['alertas','Alertas',naoLidos]];
+  if (souAdmin()) extras.push(['direcao','Direção']);
+  if (souDirecao()) extras.push(['acesso','Acesso']);
+  extras.push(['instalar','Instalar'],['ajuda','Ajuda']);
+  window._extrasMenu = extras; window._iconesMenu = ICONES;
+  const extraAtivo = extras.some(([v]) => v === vista);
+  const badgeExtras = naoLidos;
+  $('#abas').innerHTML = principais.map(([v, rotulo, badge]) =>
+    `<button class="${vista === v ? 'ativa' : ''}" onclick="mostrar('${v}')"><span class="ico">${ICONES[v]}</span>${rotulo}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('')
+    + `<button class="${extraAtivo ? 'ativa' : ''}" onclick="abrirMenuMais()"><span class="ico">•••</span>Mais${badgeExtras ? `<span class="badge">${badgeExtras}</span>` : ''}</button>`;
   ({ mural: vMural, mensagens: vMensagens, palavra: vPalavra, oracao: vOracao, alertas: vAlertas,
      perfil: vPerfil, perfilPublico: vPerfilPublico, direcao: vDirecao, acesso: vAcesso,
      instalar: vInstalar, ajuda: vAjuda }[vista] || vMural)();
 }
+
+function abrirMenuMais() {
+  const m = $('#menuMais');
+  m.innerHTML = `<div class="folha" onclick="event.stopPropagation()"><h3>Mais opções</h3>`
+    + window._extrasMenu.map(([v, rotulo, badge]) =>
+      `<button class="item" onclick="fecharMenuMais();mostrar('${v}')"><span class="ico">${window._iconesMenu[v]}</span>${rotulo}${badge ? ` <span class="badge" style="position:static">${badge}</span>` : ''}</button>`).join('')
+    + `</div>`;
+  m.classList.remove('oculto');
+  m.onclick = fecharMenuMais;
+}
+function fecharMenuMais() { $('#menuMais').classList.add('oculto'); }
 
 function vMural() {
   $('#app').innerHTML = `<h2>Mural</h2>
