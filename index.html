@@ -81,7 +81,7 @@ header h1{font-size:15px;line-height:1.25;letter-spacing:.4px;white-space:nowrap
   <img class="logo" data-logo="icone" alt="JMUT">
   <h1>REDE SOCIAL<br>CRISTÃ JMUT</h1></button>
   <div class="atalhos">
-    <button class="btn-ico" title="Atualizar" aria-label="Atualizar" onclick="recarregar()"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg></button>
+    <button class="btn-ico" title="Atualizar" aria-label="Atualizar" onclick="atualizarManual(this)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg></button>
     <button class="btn-ico" title="Instalar" aria-label="Instalar" onclick="mostrar('instalar')"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19h16"/></svg></button>
     <button class="btn-ico" title="Ajuda" aria-label="Ajuda" onclick="mostrar('ajuda')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1.5"/><circle cx="12" cy="17" r=".6"/></svg></button>
   </div>
@@ -136,6 +136,12 @@ async function api(acao, extra = {}) {
   } catch (e) {
     return { ok: false, erro: 'Ligação lenta ou sem resposta do servidor. Espera uns segundos e tenta outra vez.' };
   } finally { clearTimeout(t); }
+}
+async function atualizarManual(btn) {
+  const svg = btn.querySelector('svg');
+  if (svg) svg.style.animation = 'girar .7s linear infinite';
+  await recarregar();
+  if (svg) svg.style.animation = '';
 }
 async function recarregar() {
   const d = await api('estado');
@@ -667,6 +673,12 @@ async function demoApi(acao, p) {
 }
 
 if (token) recarregar(); else telaEntrada();
+setInterval(() => {
+  if (!token || !dados || document.hidden) return;
+  const ativo = document.activeElement;
+  if (ativo && (ativo.tagName === 'INPUT' || ativo.tagName === 'TEXTAREA') && ativo.value) return;
+  recarregar();
+}, 30000);
 
 // Puxar para atualizar (como nas outras redes sociais)
 (function(){
