@@ -285,7 +285,7 @@ function vMural() {
         <p>${esc(post.texto)}</p>
         <div class="acoes"><button class="btn ${post.meuAmem ? '' : 'sec'} peq" onclick="amem('${post.id}')">Amém (${post.amens})</button></div>
         ${post.comentarios.map(c => `<div style="margin-top:10px">${cabecalhoMembro(membro(c.membroId))}<p style="margin:4px 0 0 56px">${esc(c.texto)}${(c.membroId === dados.eu.id || souAdmin()) ? ` <button title="Apagar comentário" style="background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;padding:0 0 0 6px;vertical-align:-3px" onclick="apagarComentario('${post.id}','${c.id}')"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>` : ''}</p></div>`).join('')}
-        <div class="linha-msg" style="margin-top:10px"><input id="com-${post.id}" placeholder="Comentar...">
+        <div class="linha-msg" style="margin-top:10px"><input id="com-${post.id}" placeholder="Comentar..." onkeydown="if(event.key==='Enter')comentar('${post.id}',this.nextElementSibling)">
         <button class="btn sec peq" onclick="comentar('${post.id}',this)">Enviar</button></div></div>`;
     }).join('');
 }
@@ -330,8 +330,8 @@ function vMensagens() {
     const msgs = dados.mensagens.filter(m => (m.deId === conversaCom && m.paraId === dados.eu.id) || (m.deId === dados.eu.id && m.paraId === conversaCom));
     $('#app').innerHTML = `<button class="btn sec peq" onclick="conversaCom=null;desenhar()">← Voltar</button>
       <div style="margin:12px 0">${cabecalhoMembro(outro)}</div>
-      ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">${esc(m.texto)}${m.deId === dados.eu.id ? ` <button title="Apagar" style="background:none;border:0;color:inherit;opacity:.75;cursor:pointer;padding:0 0 0 6px;vertical-align:-3px" onclick="apagarMensagem('${m.id}')"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>` : ''}</div>`).join('') || '<p class="meta">Sem mensagens ainda.</p>'}
-      <div class="linha-msg"><input id="nova-msg" placeholder="Escreve a mensagem...">
+      ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">${esc(m.texto)}${true ? ` <button title="Apagar" style="background:none;border:0;color:inherit;opacity:.75;cursor:pointer;padding:0 0 0 6px;vertical-align:-3px" onclick="apagarMensagem('${m.id}')"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>` : ''}</div>`).join('') || '<p class="meta">Sem mensagens ainda.</p>'}
+      <div class="linha-msg"><input id="nova-msg" placeholder="Escreve a mensagem..." onkeydown="if(event.key==='Enter')enviarMensagem(this.nextElementSibling)">
       <button class="btn" onclick="enviarMensagem(this)">Enviar</button></div>`;
     dados.mensagens.forEach(m => { if (m.deId === conversaCom) m.lida = true; });
     api('marcarMensagensLidas', { deId: conversaCom });
@@ -340,13 +340,29 @@ function vMensagens() {
   const outros = dados.membros.filter(m => m.id !== dados.eu.id);
   $('#app').innerHTML = '<h2>Mensagens</h2>' + (outros.map(m => {
     const naoLidas = dados.mensagens.filter(x => x.deId === m.id && x.paraId === dados.eu.id && !x.lida).length;
-    return `<div class="cartao" onclick="conversaCom='${m.id}';desenhar()">${cabecalhoMembro(m, naoLidas ? naoLidas + ' nova(s)' : '')}</div>`;
+    const temConversa = dados.mensagens.some(x => x.deId === m.id || x.paraId === m.id);
+    return `<div class="cartao" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <div style="flex:1;cursor:pointer" onclick="conversaCom='${m.id}';desenhar()">${cabecalhoMembro(m, naoLidas ? naoLidas + ' nova(s)' : '')}</div>
+      ${temConversa ? `<button title="Apagar conversa" style="background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;flex:none" onclick="apagarConversa('${m.id}')"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>` : ''}</div>`;
   }).join('') || '<p class="meta">Ainda não há outros membros aprovados.</p>');
 }
+async function apagarConversa(outroId) {
+  if (!confirm('Apagar esta conversa da tua conta? A outra pessoa continua a ver as mensagens dela.')) return;
+  dados.mensagens = dados.mensagens.filter(m => m.deId !== outroId && m.paraId !== outroId); desenhar();
+  const d = await api('apagarConversa', { outroId });
+  if (!d.ok) { alert(d.erro || 'Não foi possível apagar.'); recarregar(); }
+}
 async function apagarMensagem(id) {
-  if (!confirm('Apagar esta mensagem para todos?')) return;
+  const msg = dados.mensagens.find(m => m.id === id);
+  const minha = msg && msg.deId === dados.eu.id;
+  const escolha = prompt(minha
+    ? 'Apagar mensagem:\n1 = Apagar só para mim\n2 = Apagar para todos\nEscreve 1 ou 2:'
+    : 'Apagar esta mensagem só para ti? Escreve 1 para confirmar:');
+  if (!escolha) return;
+  const paraTodos = minha && escolha.trim() === '2';
+  if (escolha.trim() !== '1' && !paraTodos) return;
   dados.mensagens = dados.mensagens.filter(m => m.id !== id); desenhar();
-  const d = await api('apagarMensagem', { mensagemId: id });
+  const d = await api('apagarMensagem', { mensagemId: id, paraTodos });
   if (!d.ok) { alert(d.erro || 'Não foi possível apagar.'); recarregar(); }
 }
 async function enviarMensagem(btn) {
@@ -399,7 +415,7 @@ function vOracao() {
   $('#app').innerHTML = `<h2>Oração</h2>
     <div class="cartao"><textarea id="novo-pedido" rows="3" placeholder="Escreve o teu pedido de oração..."></textarea>
     <div class="acoes"><button class="btn" onclick="pedirOracao(this)">Publicar pedido</button></div></div>` +
-    dados.oracoes.map(o => `<div class="cartao">${cabecalhoMembro(membro(o.membroId))}<p>${esc(o.texto)}</p>
+    dados.oracoes.map(o => `<div class="cartao" id="oracao-${o.id}">${cabecalhoMembro(membro(o.membroId))}<p>${esc(o.texto)}</p>
       <div class="acoes"><button class="btn ${o.meuApoio ? '' : 'sec'} peq" onclick="orarPor('${o.id}')">Estou a orar por ti (${o.apoios})</button></div></div>`).join('');
 }
 async function pedirOracao(btn) {
@@ -424,7 +440,7 @@ function vAlertas() {
   if (lista) {
     $('#app').innerHTML = `<button class="btn sec peq" onclick="alertaAberto=null;desenhar()">← Alertas</button>
       <h2>${esc(alertaAberto)}</h2>` +
-      (lista.map(n => `<div class="cartao" style="${n.lida ? 'opacity:.6' : ''}"><div style="display:flex;justify-content:space-between;gap:10px"><div>${esc(n.texto)}
+      (lista.map(n => `<div class="cartao" style="${n.lida ? 'opacity:.6' : ''};cursor:pointer" onclick="abrirAlerta('${n.tipo}','${n.refId || ''}')"><div style="display:flex;justify-content:space-between;gap:10px"><div>${esc(n.texto)}
         <div class="meta">${esc(String(n.criadoEm || '').slice(0, 16).replace('T', ' '))}</div></div>
         <button title="Apagar alerta" style="background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;flex:none" onclick="apagarAlerta('${n.id}')"><svg viewBox="0 0 24 24" style="width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button></div></div>`).join('')
         || '<p class="meta">Sem alertas desta origem.</p>');
@@ -440,6 +456,15 @@ function vAlertas() {
       <b>${esc(o)}</b>${grupos[o].novas ? ` <span class="meta">· ${grupos[o].novas} nova(s)</span>` : ''}
       <div class="meta">${grupos[o].total} alerta(s) — toca para ver</div></div>`).join('')
       || '<p class="meta">Sem alertas.</p>');
+}
+function abrirAlerta(tipo, refId) {
+  alertaAberto = null;
+  mostrar(tipo === 'oracao' ? 'oracao' : 'mural');
+  if (refId) setTimeout(() => {
+    const el = document.getElementById((tipo === 'oracao' ? 'oracao-' : 'post-') + refId);
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.style.outline = '2px solid #6C1C65'; setTimeout(() => el.style.outline = '', 2500); }
+  }, 150);
 }
 async function apagarAlerta(id) {
   dados.notificacoes = dados.notificacoes.filter(n => n.id !== id); desenhar();
