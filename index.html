@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rede Social Cristã JMUT</title>
-<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://wffqgeqwwzmtjiuzjayy.supabase.co">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="logo-rede-completo.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="JMUT">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="logo-rede-icone.png">
@@ -68,6 +69,22 @@ header h1{font-size:15px;line-height:1.25;letter-spacing:.4px;white-space:nowrap
 .atalhos{display:flex;gap:8px;margin-left:auto}
 @keyframes girar{to{transform:rotate(360deg)}}
 #ptr .spin{width:26px;height:26px;border-radius:50%;border:3px solid #ead9e8;border-top-color:#6C1C65;animation:girar .7s linear infinite}
+.versiculo{background:#f3e6f1;border:1px solid var(--borda);border-radius:14px;padding:16px;margin:12px 0}
+.versiculo .rotulo{color:var(--roxo);font-size:11px;font-weight:700;letter-spacing:1.2px}
+.versiculo p{margin:8px 0 6px;font-size:16px;line-height:1.55;color:#3d0f38}
+.versiculo .ref{color:var(--roxo);font-weight:600;font-size:13px}
+.foto-post{width:100%;height:auto;border-radius:12px;margin-top:10px;display:block;cursor:pointer}
+.previa-foto{position:relative;margin-top:10px}
+.previa-foto img{width:100%;border-radius:12px;display:block}
+.previa-foto button{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--roxo);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.previa-foto button svg{width:16px;height:16px;fill:none;stroke:#6C1C65;stroke-width:2;stroke-linecap:round}
+.btn-foto{display:inline-flex;align-items:center;gap:7px;background:#fff;color:var(--roxo);border:1.5px solid var(--roxo);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer}
+.btn-foto svg{width:19px;height:19px;fill:none;stroke:#6C1C65;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.vazio{text-align:center;color:var(--cinza);padding:26px 16px}
+.vazio b{color:var(--roxo);display:block;margin-bottom:6px;font-size:16px}
+.bolha .hora{font-size:10px;opacity:.75;text-align:right;margin-top:3px}
+.btn-lixo{background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;padding:4px}
+.btn-lixo svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
 </style>
 </head>
 <body>
@@ -117,6 +134,197 @@ function ocupado(btn, texto) { if (!btn) return () => {};
   return () => { btn.disabled = false; btn.textContent = antes; }; }
 const souAdmin = () => !preview && dados && (dados.eu.papel === 'admin' || dados.eu.papel === 'direcao');
 const souDirecao = () => !preview && dados && dados.eu.papel === 'direcao';
+
+// Ícones outline (modelo único da rede; nunca emoji)
+const ICO_LIXO = '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>';
+const ICO_IMAGEM = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4.5 18 5-5 3 3 3.5-3.5 3.5 3.5"/></svg>';
+const ICO_X = '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+const ICO_SINO = '<svg viewBox="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#6C1C65;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 4h16Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+
+// ---------- versículo do dia (rotativo pelo dia do ano) ----------
+const VERSICULOS = [
+  ['O Senhor é o meu pastor; nada me faltará.', 'Salmos 23:1'],
+  ['Porque Deus amou o mundo de tal maneira que deu o seu Filho unigénito, para que todo aquele que nele crê não pereça, mas tenha a vida eterna.', 'João 3:16'],
+  ['Tudo posso naquele que me fortalece.', 'Filipenses 4:13'],
+  ['Não temas, porque eu sou contigo; não te assombres, porque eu sou o teu Deus; eu te fortaleço, e te ajudo, e te sustento com a destra da minha justiça.', 'Isaías 41:10'],
+  ['Porque eu bem sei os pensamentos que tenho a vosso respeito, diz o Senhor; pensamentos de paz, e não de mal, para vos dar o fim que esperais.', 'Jeremias 29:11'],
+  ['E sabemos que todas as coisas contribuem juntamente para o bem daqueles que amam a Deus, daqueles que são chamados segundo o seu propósito.', 'Romanos 8:28'],
+  ['Confia no Senhor de todo o teu coração e não te apoies no teu próprio entendimento.', 'Provérbios 3:5'],
+  ['Vinde a mim, todos os que estais cansados e oprimidos, e eu vos aliviarei.', 'Mateus 11:28'],
+  ['Deus é o nosso refúgio e fortaleza, socorro bem presente na angústia.', 'Salmos 46:1'],
+  ['Ora, a fé é o firme fundamento das coisas que se esperam, e a prova das coisas que se não veem.', 'Hebreus 11:1'],
+  ['Entrega o teu caminho ao Senhor; confia nele, e ele tudo fará.', 'Salmos 37:5'],
+  ['Mas os que esperam no Senhor renovarão as suas forças; subirão com asas como águias; correrão, e não se cansarão; caminharão, e não se fatigarão.', 'Isaías 40:31'],
+  ['Disse-lhe Jesus: Eu sou o caminho, e a verdade, e a vida. Ninguém vem ao Pai senão por mim.', 'João 14:6'],
+  ['O meu socorro vem do Senhor, que fez o céu e a terra.', 'Salmos 121:2'],
+  ['E a paz de Deus, que excede todo o entendimento, guardará os vossos corações e os vossos sentimentos em Cristo Jesus.', 'Filipenses 4:7'],
+  ['E não vos conformeis com este mundo, mas transformai-vos pela renovação do vosso entendimento, para que experimenteis qual seja a boa, agradável, e perfeita vontade de Deus.', 'Romanos 12:2'],
+  ['O amor é paciente, é benigno; o amor não é invejoso; o amor não trata com leviandade, não se ensoberbece.', '1 Coríntios 13:4'],
+  ['Mas o fruto do Espírito é: amor, alegria, paz, longanimidade, benignidade, bondade, fidelidade, mansidão, domínio próprio.', 'Gálatas 5:22-23'],
+  ['Porque pela graça sois salvos, por meio da fé; e isto não vem de vós; é dom de Deus.', 'Efésios 2:8'],
+  ['Mas, buscai primeiro o reino de Deus, e a sua justiça, e todas estas coisas vos serão acrescentadas.', 'Mateus 6:33'],
+  ['Sejam agradáveis as palavras da minha boca e a meditação do meu coração perante a tua face, Senhor, rocha minha e redentor meu.', 'Salmos 19:14'],
+  ['Confia ao Senhor as tuas obras, e teus pensamentos serão estabelecidos.', 'Provérbios 16:3'],
+  ['Mas ele foi ferido pelas nossas transgressões, e moído pelas nossas iniquidades; o castigo que nos traz a paz estava sobre ele, e pelas suas pisaduras fomos sarados.', 'Isaías 53:5'],
+  ['Eu sou a luz do mundo; quem me segue não andará em trevas, mas terá a luz da vida.', 'João 8:12'],
+  ['Mas Deus prova o seu amor para connosco em que Cristo morreu por nós, sendo nós ainda pecadores.', 'Romanos 5:8'],
+  ['Assim que, se alguém está em Cristo, nova criatura é; as coisas velhas já passaram; eis que tudo se fez novo.', '2 Coríntios 5:17'],
+  ['Porque ele disse: Não te deixarei, nem te desampararei.', 'Hebreus 13:5'],
+  ['E, se algum de vós tem falta de sabedoria, peça-a a Deus, que a todos dá liberalmente, e o não lança em rosto, e ser-lhe-á dada.', 'Tiago 1:5'],
+  ['Cria em mim, ó Deus, um coração puro, e renova em mim um espírito reto.', 'Salmos 51:10'],
+  ['Assim resplandeça a vossa luz diante dos homens, para que vejam as vossas boas obras e glorifiquem o vosso Pai, que está nos céus.', 'Mateus 5:16'],
+  ['Eu sou a videira, vós as varas; quem está em mim, e eu nele, esse dá muito fruto; porque sem mim nada podeis fazer.', 'João 15:5'],
+  ['Nós o amamos porque ele nos amou primeiro.', '1 João 4:19'],
+  ['Este é o dia que fez o Senhor; regozijemo-nos, e alegremo-nos nele.', 'Salmos 118:24'],
+  ['Torre forte é o nome do Senhor; para ela correrá o justo, e estará em alto refúgio.', 'Provérbios 18:10'],
+  ['Tu conservarás em paz aquele cuja mente está firme em ti; porque ele confia em ti.', 'Isaías 26:3'],
+  ['As misericórdias do Senhor são a causa de não sermos consumidos, porque as suas misericórdias não têm fim; novas são cada manhã; grande é a tua fidelidade.', 'Lamentações 3:22-23'],
+  ['Ele te declarou, ó homem, o que é bom; e que é o que o Senhor pede de ti, senão que pratiques a justiça, e ames a benignidade, e andes humildemente com o teu Deus?', 'Miqueias 6:8'],
+  ['Não por força nem por violência, mas pelo meu Espírito, diz o Senhor dos Exércitos.', 'Zacarias 4:6'],
+  ['Mas recebereis a virtude do Espírito Santo, que há de vir sobre vós; e ser-me-eis testemunhas, tanto em Jerusalém como em toda a Judeia e Samaria, e até aos confins da terra.', 'Atos 1:8'],
+  ['E Deus enxugará dos seus olhos toda a lágrima; e não haverá mais morte, nem pranto, nem clamor, nem dor; porque já as primeiras coisas são passadas.', 'Apocalipse 21:4'],
+  ['O Senhor é a minha luz e a minha salvação; a quem temerei? O Senhor é a força da minha vida; de quem me recearei?', 'Salmos 27:1'],
+  ['No princípio era o Verbo, e o Verbo estava com Deus, e o Verbo era Deus.', 'João 1:1']
+];
+function versiculoDoDia() {
+  const agora = new Date();
+  const dia = Math.floor((agora - new Date(agora.getFullYear(), 0, 0)) / 864e5);
+  const v = VERSICULOS[dia % VERSICULOS.length];
+  return `<div class="versiculo"><div class="rotulo">VERSÍCULO DO DIA</div><p>${esc(v[0])}</p><div class="ref">${esc(v[1])}</div></div>`;
+}
+
+// ---------- tempos relativos ----------
+function tempoRelativo(iso) {
+  if (!iso) return '';
+  const t = new Date(iso).getTime(); if (isNaN(t)) return '';
+  const seg = Math.max(0, (Date.now() - t) / 1000);
+  if (seg < 60) return 'agora mesmo';
+  if (seg < 3600) return 'há ' + Math.floor(seg / 60) + ' min';
+  if (seg < 86400) { const h = Math.floor(seg / 3600); return 'há ' + h + (h === 1 ? ' hora' : ' horas'); }
+  const d = new Date(t), hoje = new Date();
+  const ontem = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1);
+  if (d.getFullYear() === ontem.getFullYear() && d.getMonth() === ontem.getMonth() && d.getDate() === ontem.getDate()) return 'ontem';
+  const dias = Math.floor(seg / 86400);
+  if (dias < 7) return 'há ' + dias + (dias === 1 ? ' dia' : ' dias');
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+}
+function textoExpiracao(iso) {
+  const dias = Math.ceil((new Date(iso).getTime() - Date.now()) / 864e5);
+  if (dias <= 0) return 'A foto expira hoje.';
+  if (dias === 1) return 'A foto expira amanhã.';
+  return 'A foto expira em ' + dias + ' dias.';
+}
+
+// ---------- poupança de tráfego: fotos/imagens já conhecidas ----------
+// O servidor só reenvia foto/imagem quando a versão muda; o resto
+// vem do aparelho. Fotos de perfil ficam em localStorage (limite
+// simples); imagens do mural ficam em memoria enquanto a app vive.
+let fotoPost = '';
+const limparCampos = new Set();
+let cacheFotos = {};
+try { cacheFotos = JSON.parse(localStorage.getItem('jmut_fotos') || '{}'); } catch (e) { cacheFotos = {}; }
+function guardarCacheFotos() {
+  try {
+    let total = JSON.stringify(cacheFotos).length;
+    while (total > 3500000) {
+      const k = Object.keys(cacheFotos)[0]; if (!k) break;
+      total -= JSON.stringify(cacheFotos[k]).length + k.length;
+      delete cacheFotos[k];
+    }
+    localStorage.setItem('jmut_fotos', JSON.stringify(cacheFotos));
+  } catch (e) { try { localStorage.removeItem('jmut_fotos'); } catch (_) {} }
+}
+function fundirFoto(m) {
+  if (!m || !m.id) return;
+  if (m.foto) { if (m.fotoVersao) cacheFotos[m.id] = { v: m.fotoVersao, f: m.foto }; return; }
+  const c = cacheFotos[m.id];
+  if (c && m.fotoVersao && c.v === m.fotoVersao) m.foto = c.f;
+  else if (c && m.fotoVersao && c.v !== m.fotoVersao) delete cacheFotos[m.id];
+}
+const memoriaImagens = {};
+function fundirImagem(post) {
+  if (post.imagem) {
+    if (post.imagemVersao) memoriaImagens[post.id] = { v: post.imagemVersao, img: post.imagem };
+    return;
+  }
+  const c = memoriaImagens[post.id];
+  if (c && post.imagemVersao && c.v === post.imagemVersao) post.imagem = c.img;
+  else if (c && post.imagemVersao && c.v !== post.imagemVersao) delete memoriaImagens[post.id];
+}
+function fotosConhecidas() {
+  const o = {};
+  for (const id in cacheFotos) if (cacheFotos[id].v) o[id] = cacheFotos[id].v;
+  return o;
+}
+function imagensConhecidas() {
+  const o = {};
+  for (const id in memoriaImagens) if (memoriaImagens[id].v) o[id] = memoriaImagens[id].v;
+  return o;
+}
+
+// ---------- service worker e notificações do telemóvel ----------
+let registoSW = null;
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js')
+    .then(r => { registoSW = r; }).catch(() => {});
+}
+// Chave pública VAPID futura: quando existir servidor de push,
+// colar aqui a chave pública e a subscrição passa a ser guardada
+// no motor (ação guardarSubscricaoPush). Sem ela, funcionam as
+// notificações locais com a app aberta ou em segundo plano.
+const VAPID_PUBLIC_KEY = '';
+function urlBase64ParaUint8(base64) {
+  const pad = '='.repeat((4 - base64.length % 4) % 4);
+  const b = (base64 + pad).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(b); const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+async function mostrarNotificacaoLocal(titulo, corpo, tag) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const reg = registoSW || await navigator.serviceWorker.ready;
+    await reg.showNotification(titulo, { body: corpo,
+      icon: 'logo-rede-icone.png', badge: 'logo-rede-icone.png',
+      lang: 'pt', tag: tag || 'jmut', data: { url: './' } });
+  } catch (e) {}
+}
+async function ativarNotificacoes(btn) {
+  const fim = ocupado(btn, 'A ativar…');
+  try {
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      avisar('Este aparelho ou navegador não suporta notificações. No iPhone, instala primeiro a app no ecrã principal.');
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      avisar('Permissão não concedida. Podes ativá-la nas definições do navegador ou da aplicação.');
+      return;
+    }
+    const reg = registoSW || await navigator.serviceWorker.ready;
+    registoSW = reg;
+    if (VAPID_PUBLIC_KEY && 'pushManager' in reg) {
+      try {
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true,
+          applicationServerKey: urlBase64ParaUint8(VAPID_PUBLIC_KEY) });
+        const j = sub.toJSON();
+        await api('guardarSubscricaoPush', { endpoint: j.endpoint, chaves: j.keys || {} });
+      } catch (e) {}
+    }
+    await mostrarNotificacaoLocal('Rede Social Cristã JMUT',
+      'Notificações ativadas. Deus te abençoe.', 'jmut-ativado');
+    desenhar();
+  } finally { fim(); }
+}
+function atualizarBadgeApp() {
+  try {
+    if (!('setAppBadge' in navigator) || !dados) return;
+    const n = dados.mensagens.filter(m => m.paraId === dados.eu.id && !m.lida).length
+            + dados.notificacoes.filter(x => !x.lida).length;
+    if (n > 0) navigator.setAppBadge(n);
+    else if ('clearAppBadge' in navigator) navigator.clearAppBadge();
+  } catch (e) {}
+}
 async function api(acao, extra = {}) {
   const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 30000);
   try {
@@ -136,13 +344,55 @@ async function atualizarManual(btn) {
   if (svg) svg.style.animation = '';
 }
 let ultimoEstado = '';
+let aRecarregar = false;
 async function recarregar(forcar) {
-  const d = await api('estado');
-  if (!d.ok) { token=''; localStorage.removeItem('jmut_token'); telaEntrada(); return; }
-  const assinatura = JSON.stringify([d.publicacoes, d.mensagens, d.notificacoes, d.oracoes,
-    d.membros.map(m => [m.id, m.nome, m.foto, m.papel, m.seloVerificado, m.seloPremium])]);
-  dados = d; mapaMembros = {}; d.membros.forEach(m => mapaMembros[m.id] = m);
-  if (forcar || assinatura !== ultimoEstado) { ultimoEstado = assinatura; desenhar(); }
+  if (aRecarregar && !forcar) return;
+  aRecarregar = true;
+  try {
+    const anterior = dados;
+    const d = await api('estado', { fotosConhecidas: fotosConhecidas(),
+                                    imagensConhecidas: imagensConhecidas() });
+    if (!d.ok) {
+      // Só sessão expirada deita fora; falha de rede mantém a sessão.
+      if (d.erro && d.erro.indexOf('Sessão expirada') === 0) {
+        token = ''; localStorage.removeItem('jmut_token'); telaEntrada();
+      } else if (!anterior) telaEntrada();
+      return;
+    }
+    fundirFoto(d.eu); d.membros.forEach(fundirFoto); guardarCacheFotos();
+    d.publicacoes.forEach(fundirImagem);
+    const idsPosts = new Set(d.publicacoes.map(p => p.id));
+    for (const id in memoriaImagens) if (!idsPosts.has(id)) delete memoriaImagens[id];
+    // Notificação local quando chega algo novo em segundo plano.
+    if (anterior && document.hidden) {
+      const alertasAnt = new Set(anterior.notificacoes.map(n => n.id));
+      const novoAlerta = d.notificacoes.find(n => !n.lida && !alertasAnt.has(n.id));
+      const msgsAnt = new Set(anterior.mensagens.map(m => m.id));
+      const novaMsg = d.mensagens.find(m => m.paraId === d.eu.id && !m.lida && !msgsAnt.has(m.id));
+      if (novaMsg) {
+        const de = d.membros.find(m => m.id === novaMsg.deId);
+        mostrarNotificacaoLocal('Rede Social Cristã JMUT',
+          'Nova mensagem de ' + ((de && de.nome) || 'um irmão') + '.', 'jmut-msg');
+      } else if (novoAlerta) {
+        mostrarNotificacaoLocal('Rede Social Cristã JMUT', novoAlerta.texto, 'jmut-alerta');
+      }
+    }
+    const assinatura = JSON.stringify([
+      d.eu.papel, d.eu.seloVerificado, d.eu.seloPremium,
+      d.membros.map(m => [m.id, m.nome, m.fotoVersao || (m.foto || '').length,
+                          m.papel, m.seloVerificado, m.seloPremium]),
+      d.publicacoes.map(p => [p.id, p.texto,
+        p.imagemVersao || (p.imagem || '').length, p.oficial, p.amens, p.meuAmem,
+        p.comentarios.map(c => [c.id, c.texto])]),
+      d.mensagens.map(m => [m.id, m.lida]),
+      d.notificacoes.map(n => [n.id, n.lida]),
+      d.oracoes.map(o => [o.id, o.apoios, o.meuApoio]),
+      d.palavra.map(i => i.id),
+      d.pendentes.map(m => m.id), d.acesso]);
+    dados = d; mapaMembros = {}; d.membros.forEach(m => mapaMembros[m.id] = m);
+    atualizarBadgeApp();
+    if (forcar || assinatura !== ultimoEstado) { ultimoEstado = assinatura; desenhar(); }
+  } finally { aRecarregar = false; }
 }
 function seloSvg(cor, titulo) {
   return `<span class="selo" title="${titulo}"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="${cor}" d="M12 1l2.4 2.1 3.1-.5 1 3 3 1-.5 3.1L23 12l-2 2.3.5 3.1-3 1-1 3-3.1-.5L12 23l-2.4-2.1-3.1.5-1-3-3-1 .5-3.1L1 12l2-2.3L2.5 6.6l3-1 1-3 3.1.5z"/><path fill="#fff" d="M10.6 15.6l-3-3 1.4-1.4 1.6 1.6 4.4-4.4 1.4 1.4z"/></svg></span>`;
@@ -223,7 +473,20 @@ async function sair() { try { await api('sair'); } catch (e) {}
 
 // ---------- desenho principal ----------
 function desenhar() {
-  if (!dados) { telaEntrada(); return; }
+  if (!dados) { limparCampos.clear(); telaEntrada(); return; }
+  // Preserva textos a escrever (e o foco) entre atualizações.
+  const camposGuardados = {};
+  document.querySelectorAll('#app input[id], #app textarea[id], #app select[id]')
+    .forEach(el => {
+      if (el.type === 'password' || el.type === 'file') return;
+      if (limparCampos.has(el.id)) return;
+      camposGuardados[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+  const ativoEl = document.activeElement;
+  const focoGuardado = (ativoEl && ativoEl.id
+    && Object.prototype.hasOwnProperty.call(camposGuardados, ativoEl.id))
+    ? { id: ativoEl.id, inicio: ativoEl.selectionStart, fim: ativoEl.selectionEnd }
+    : null;
   setTimeout(aplicarLogos, 0);
   $('#topo').classList.remove('oculto'); $('#abas').classList.remove('oculto');
   const naoLidasMsg = dados.mensagens.filter(m => m.paraId === dados.eu.id && !m.lida).length;
@@ -256,6 +519,18 @@ function desenhar() {
   ({ mural: vMural, mensagens: vMensagens, palavra: vPalavra, oracao: vOracao, alertas: vAlertas,
      perfil: vPerfil, perfilPublico: vPerfilPublico, direcao: vDirecao, acesso: vAcesso,
      instalar: vInstalar, ajuda: vAjuda }[vista] || vMural)();
+  for (const id in camposGuardados) {
+    const el = document.getElementById(id); if (!el) continue;
+    if (el.type === 'checkbox') el.checked = camposGuardados[id];
+    else if (el.value !== camposGuardados[id]) el.value = camposGuardados[id];
+  }
+  limparCampos.clear();
+  if (vista === 'palavra' && $('#busca-palavra') && $('#busca-palavra').value) filtrarPalavra();
+  if (focoGuardado) {
+    const el = document.getElementById(focoGuardado.id);
+    if (el) { el.focus();
+      try { el.setSelectionRange(focoGuardado.inicio, focoGuardado.fim); } catch (e) {} }
+  }
 }
 
 function abrirMenuMais() {
@@ -270,30 +545,86 @@ function abrirMenuMais() {
 function fecharMenuMais() { $('#menuMais').classList.add('oculto'); }
 
 function vMural() {
-  $('#app').innerHTML = `<h2>Mural</h2>
+  $('#app').innerHTML = `<h2>Mural</h2>${versiculoDoDia()}
     <div class="cartao"><textarea id="novo-post" rows="3" placeholder="Partilha uma palavra, um testemunho..."></textarea>
+    ${fotoPost ? `<div class="previa-foto"><img src="${fotoPost}" alt="Foto escolhida">
+      <button title="Remover foto" aria-label="Remover foto" onclick="removerFotoPost()">${ICO_X}</button></div>` : ''}
     ${souAdmin() ? '<label class="meta"><input type="checkbox" id="post-oficial" style="width:auto"> Publicação oficial da direção</label>' : ''}
-    <div class="acoes"><button class="btn" onclick="publicar(this)">Publicar</button></div></div>` +
-    dados.publicacoes.map(post => {
+    <div class="acoes" style="align-items:center">
+      <label class="btn-foto">${ICO_IMAGEM} Foto<input type="file" accept="image/*" class="oculto" onchange="escolherFotoPost(this)"></label>
+      <span class="meta">A foto fica visível por 7 dias.</span>
+      <button class="btn" style="margin-left:auto" onclick="publicar(this)">Publicar</button>
+    </div></div>` +
+    (dados.publicacoes.length ? dados.publicacoes.map(post => {
       const autor = post.oficial ? { id: post.membroId, nome: 'JMUT', foto: LOGO_ICONE, seloVerificado: true } : membro(post.membroId);
-      return `<div class="cartao">${cabecalhoMembro(autor, post.oficial ? 'Publicação oficial' : '')}
-        <p>${esc(post.texto)}</p>
-        <div class="acoes"><button class="btn ${post.meuAmem ? '' : 'sec'} peq" onclick="amem('${post.id}')">Amém (${post.amens})</button></div>
-        ${post.comentarios.map(c => `<div style="margin-top:10px">${cabecalhoMembro(membro(c.membroId))}<p style="margin:4px 0 0 56px">${esc(c.texto)}${(c.membroId === dados.eu.id || souAdmin()) ? ` <button title="Apagar comentário" style="background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;padding:0 0 0 6px;vertical-align:-3px" onclick="apagarComentario('${post.id}','${c.id}')"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>` : ''}</p></div>`).join('')}
+      const meu = post.membroId === dados.eu.id;
+      const meta = [post.oficial ? 'Publicação oficial' : '', tempoRelativo(post.criadoEm)]
+        .filter(Boolean).join(' · ');
+      return `<div class="cartao" id="post-${post.id}">${cabecalhoMembro(autor, meta)}
+        ${post.texto ? `<p>${esc(post.texto)}</p>` : ''}
+        ${post.imagem ? `<img class="foto-post" loading="lazy" decoding="async" src="${post.imagem}" alt="Foto da publicação" onclick="verImagem(this.src)">` : ''}
+        ${meu && post.imagem && post.imagemExpiraEm ? `<div class="meta" style="margin-top:6px">${textoExpiracao(post.imagemExpiraEm)}</div>` : ''}
+        <div class="acoes" style="align-items:center"><button class="btn ${post.meuAmem ? '' : 'sec'} peq" onclick="amem('${post.id}')">Amém (${post.amens})</button>
+        ${(meu || souAdmin()) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar publicação" aria-label="Apagar publicação" onclick="apagarPublicacao('${post.id}')">${ICO_LIXO}</button>` : ''}</div>
+        ${post.comentarios.map(c => `<div style="margin-top:10px">${cabecalhoMembro(membro(c.membroId), tempoRelativo(c.criadoEm))}<p style="margin:4px 0 0 56px">${esc(c.texto)}${(c.membroId === dados.eu.id || souAdmin()) ? ` <button class="btn-lixo" title="Apagar comentário" aria-label="Apagar comentário" onclick="apagarComentario('${post.id}','${c.id}')">${ICO_LIXO}</button>` : ''}</p></div>`).join('')}
         <div class="linha-msg" style="margin-top:10px"><input id="com-${post.id}" placeholder="Comentar..." onkeydown="if(event.key==='Enter')comentar('${post.id}',this.nextElementSibling)">
         <button class="btn sec peq" onclick="comentar('${post.id}',this)">Enviar</button></div></div>`;
-    }).join('');
+    }).join('')
+    : `<div class="cartao vazio"><b>Ainda não há publicações</b>Sê o primeiro a partilhar uma palavra, um testemunho ou uma foto com os irmãos.</div>`);
 }
+function verImagem(src) {
+  $('#fotoTotalImg').src = src;
+  $('#fotoTotal').classList.remove('oculto');
+}
+function escolherFotoPost(input) {
+  const f = input.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    // Qualquer foto é aceite: reduz no aparelho (máx. 1080px)
+    // até ficar leve para a base e para o tráfego (≤280KB).
+    URL.revokeObjectURL(img.src);
+    let foto = '';
+    for (const [lado, qualidade] of [[1080,0.78],[960,0.72],[854,0.66],[720,0.6],[640,0.55],[512,0.5]]) {
+      const escala = Math.min(1, lado / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * escala);
+      c.height = Math.round(img.height * escala);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      foto = c.toDataURL('image/jpeg', qualidade);
+      if (foto.length <= 280000) break;
+    }
+    fotoPost = foto; desenhar();
+  };
+  img.onerror = () => avisar('Não consegui ler essa foto. Tenta outra.');
+  img.src = URL.createObjectURL(f);
+}
+function removerFotoPost() { fotoPost = ''; desenhar(); }
 async function publicar(btn) {
-  const texto = $('#novo-post').value.trim(); if (!texto) return;
+  const texto = $('#novo-post').value.trim();
+  const imagem = fotoPost;
+  if (!texto && !imagem) { avisar('Escreve a publicação ou adiciona uma foto.'); return; }
   const oficial = !!$('#post-oficial')?.checked;
   const fim = ocupado(btn, 'A publicar…');
-  const temp = { id: 'temp' + Date.now(), membroId: dados.eu.id, texto, oficial,
-    criadoEm: new Date().toISOString(), amens: 0, meuAmem: false, comentarios: [] };
+  const temp = { id: 'temp' + Date.now(), membroId: dados.eu.id, texto, imagem,
+    imagemExpiraEm: imagem ? new Date(Date.now() + 7 * 864e5).toISOString() : null,
+    oficial, criadoEm: new Date().toISOString(), amens: 0, meuAmem: false, comentarios: [] };
+  fotoPost = ''; limparCampos.add('novo-post');
   dados.publicacoes.unshift(temp); desenhar();
-  const d = await api('publicar', { texto, oficial });
-  if (!d.ok) { dados.publicacoes = dados.publicacoes.filter(p => p !== temp); desenhar(); avisar(d.erro); }
+  const d = await api('publicar', { texto, oficial, imagem });
+  if (!d.ok) {
+    dados.publicacoes = dados.publicacoes.filter(p => p !== temp);
+    fotoPost = imagem; desenhar();
+    const ta = $('#novo-post'); if (ta) ta.value = texto;
+    avisar(d.erro);
+  }
   fim();
+}
+async function apagarPublicacao(id) {
+  if (!await confirmarJMUT('Apagar publicação',
+    'Tens a certeza? A publicação, os comentários e os Améns serão removidos.', 'Apagar')) return;
+  dados.publicacoes = dados.publicacoes.filter(p => p.id !== id); desenhar();
+  const d = await api('apagarPublicacao', { publicacaoId: id });
+  if (!d.ok) { avisar(d.erro || 'Não foi possível apagar.'); recarregar(true); }
 }
 async function amem(id) {
   const post = dados.publicacoes.find(p => p.id === id); if (!post) return;
@@ -335,10 +666,13 @@ async function comentar(id, btn) {
   const texto = $('#com-' + id).value.trim(); if (!texto) return;
   const post = dados.publicacoes.find(p => p.id === id); if (!post) return;
   const fim = ocupado(btn, 'A enviar…');
-  const temp = { id: 'temp' + Date.now(), membroId: dados.eu.id, texto };
+  const temp = { id: 'temp' + Date.now(), membroId: dados.eu.id, texto,
+    criadoEm: new Date().toISOString() };
+  limparCampos.add('com-' + id);
   post.comentarios.push(temp); desenhar();
   const d = await api('comentar', { publicacaoId: id, texto });
-  if (!d.ok) { post.comentarios = post.comentarios.filter(c => c !== temp); desenhar(); avisar(d.erro); }
+  if (!d.ok) { post.comentarios = post.comentarios.filter(c => c !== temp); desenhar();
+    const el = $('#com-' + id); if (el) el.value = texto; avisar(d.erro); }
   fim();
 }
 
@@ -348,7 +682,7 @@ function vMensagens() {
     const msgs = dados.mensagens.filter(m => (m.deId === conversaCom && m.paraId === dados.eu.id) || (m.deId === dados.eu.id && m.paraId === conversaCom));
     $('#app').innerHTML = `<button class="btn sec peq" onclick="conversaCom=null;desenhar()">← Voltar</button>
       <div style="margin:12px 0">${cabecalhoMembro(outro)}</div>
-      ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">${esc(m.texto)}${true ? ` <button title="Apagar" style="background:none;border:0;color:inherit;opacity:.75;cursor:pointer;padding:0 0 0 6px;vertical-align:-3px" onclick="apagarMensagem('${m.id}')"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>` : ''}</div>`).join('') || '<p class="meta">Sem mensagens ainda.</p>'}
+      ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">${esc(m.texto)} <button title="Apagar" aria-label="Apagar mensagem" style="background:none;border:0;color:inherit;opacity:.75;cursor:pointer;padding:0 0 0 6px;vertical-align:-3px" onclick="apagarMensagem('${m.id}')">${ICO_LIXO}</button><div class="hora">${tempoRelativo(m.criadoEm)}</div></div>`).join('') || '<div class="cartao vazio"><b>Sem mensagens ainda</b>Escreve a primeira mensagem e começa a conversa em edificação.</div>'}
       <div class="linha-msg"><input id="nova-msg" placeholder="Escreve a mensagem..." onkeydown="if(event.key==='Enter')enviarMensagem(this.nextElementSibling)">
       <button class="btn" onclick="enviarMensagem(this)">Enviar</button></div>`;
     dados.mensagens.forEach(m => { if (m.deId === conversaCom) m.lida = true; });
@@ -368,7 +702,9 @@ function vMensagens() {
     return `<div class="cartao" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
       <div style="flex:1;cursor:pointer" onclick="conversaCom='${m.id}';desenhar()">${cabecalhoMembro(m, naoLidas ? naoLidas + ' nova(s)' : '')}</div>
       ${temConversa ? `<button title="Apagar conversa" style="background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;flex:none" onclick="apagarConversa('${m.id}')"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>` : ''}</div>`;
-  }).join('') || (novaConversa ? '<p class="meta">Ainda não há outros membros aprovados.</p>' : '<p class="meta">Ainda não tens conversas. Toca em Nova conversa para começar.</p>'));
+  }).join('') || (novaConversa
+    ? '<div class="cartao vazio"><b>Ainda não há outros membros aprovados</b>Quando a direção aprovar novos irmãos, eles aparecem aqui.</div>'
+    : '<div class="cartao vazio"><b>Ainda não tens conversas</b>Toca em Nova conversa para falares com um irmão.</div>'));
 }
 async function apagarConversa(outroId) {
   if (!await confirmarJMUT('Apagar conversa','A conversa sai da tua conta. A outra pessoa continua a ver as mensagens dela.','Apagar só para mim')) return;
@@ -395,10 +731,13 @@ async function apagarMensagem(id) {
 async function enviarMensagem(btn) {
   const texto = $('#nova-msg').value.trim(); if (!texto) return;
   const fim = ocupado(btn, 'A enviar…');
-  const temp = { id: 'temp' + Date.now(), deId: dados.eu.id, paraId: conversaCom, texto, lida: true };
+  const temp = { id: 'temp' + Date.now(), deId: dados.eu.id, paraId: conversaCom,
+    texto, lida: true, criadoEm: new Date().toISOString() };
+  limparCampos.add('nova-msg');
   dados.mensagens.push(temp); desenhar();
   const d = await api('enviarMensagem', { paraId: conversaCom, texto });
-  if (!d.ok) { dados.mensagens = dados.mensagens.filter(m => m !== temp); desenhar(); avisar(d.erro); }
+  if (!d.ok) { dados.mensagens = dados.mensagens.filter(m => m !== temp); desenhar();
+    const el = $('#nova-msg'); if (el) el.value = texto; avisar(d.erro); }
   fim();
 }
 
@@ -416,17 +755,20 @@ function filtrarPalavra() {
   const q = ($('#busca-palavra')?.value || '').toLowerCase();
   $('#lista-palavra').innerHTML = dados.palavra
     .filter(i => (i.titulo + i.tipo + i.descricao).toLowerCase().includes(q))
-    .map(i => `<div class="cartao"><div class="meta">${esc(i.tipo)}</div><b>${esc(i.titulo)}</b>
+    .map(i => `<div class="cartao"><div class="meta">${esc(i.tipo)}${i.criadoEm ? ' · ' + tempoRelativo(i.criadoEm) : ''}</div><b>${esc(i.titulo)}</b>
       <p>${esc(i.descricao)}</p><a href="${esc(i.link)}" target="_blank" rel="noopener">Abrir</a>
       ${souAdmin() ? ` <button class="btn sec peq" onclick="palavraRemover('${i.id}',this)">Remover</button>` : ''}</div>`).join('')
-    || '<p class="meta">Nada encontrado.</p>';
+    || '<div class="cartao vazio"><b>Nada encontrado</b>Tenta outra palavra na pesquisa.</div>';
 }
 async function palavraAdicionar(btn) {
   const item = { titulo: $('#p-titulo').value, tipo: $('#p-tipo').value,
     link: $('#p-link').value, descricao: $('#p-desc').value };
   const fim = ocupado(btn, 'A guardar…');
   const d = await api('palavraAdicionar', item);
-  if (d.ok) { dados.palavra.unshift({ id: 'temp' + Date.now(), ...item }); desenhar(); }
+  if (d.ok) { limparCampos.add('p-titulo'); limparCampos.add('p-link');
+    limparCampos.add('p-desc');
+    dados.palavra.unshift({ id: 'temp' + Date.now(),
+      criadoEm: new Date().toISOString(), ...item }); desenhar(); }
   else { avisar(d.erro); fim(); }
 }
 async function palavraRemover(id, btn) {
@@ -442,16 +784,20 @@ function vOracao() {
   $('#app').innerHTML = `<h2>Oração</h2>
     <div class="cartao"><textarea id="novo-pedido" rows="3" placeholder="Escreve o teu pedido de oração..."></textarea>
     <div class="acoes"><button class="btn" onclick="pedirOracao(this)">Publicar pedido</button></div></div>` +
-    dados.oracoes.map(o => `<div class="cartao" id="oracao-${o.id}">${cabecalhoMembro(membro(o.membroId))}<p>${esc(o.texto)}</p>
-      <div class="acoes"><button class="btn ${o.meuApoio ? '' : 'sec'} peq" onclick="orarPor('${o.id}')">Estou a orar por ti (${o.apoios})</button></div></div>`).join('');
+    (dados.oracoes.length ? dados.oracoes.map(o => `<div class="cartao" id="oracao-${o.id}">${cabecalhoMembro(membro(o.membroId), tempoRelativo(o.criadoEm))}<p>${esc(o.texto)}</p>
+      <div class="acoes"><button class="btn ${o.meuApoio ? '' : 'sec'} peq" onclick="orarPor('${o.id}')">Estou a orar por ti (${o.apoios})</button></div></div>`).join('')
+    : `<div class="cartao vazio"><b>Ainda não há pedidos de oração</b>Deixa o teu pedido acima e os irmãos intercedem contigo.</div>`);
 }
 async function pedirOracao(btn) {
   const texto = $('#novo-pedido').value.trim(); if (!texto) return;
   const fim = ocupado(btn, 'A publicar…');
-  const temp = { id: 'temp' + Date.now(), membroId: dados.eu.id, texto, apoios: 0, meuApoio: false };
+  const temp = { id: 'temp' + Date.now(), membroId: dados.eu.id, texto,
+    apoios: 0, meuApoio: false, criadoEm: new Date().toISOString() };
+  limparCampos.add('novo-pedido');
   dados.oracoes.unshift(temp); desenhar();
   const d = await api('pedirOracao', { texto });
-  if (!d.ok) { dados.oracoes = dados.oracoes.filter(o => o !== temp); desenhar(); avisar(d.erro); }
+  if (!d.ok) { dados.oracoes = dados.oracoes.filter(o => o !== temp); desenhar();
+    const el = $('#novo-pedido'); if (el) el.value = texto; avisar(d.erro); }
   fim();
 }
 async function orarPor(id) {
@@ -469,7 +815,7 @@ function vAlertas() {
     $('#app').innerHTML = `<button class="btn sec peq" onclick="alertaAberto=null;desenhar()">← Alertas</button>
       <h2>${esc(alertaAberto)}</h2>` +
       (lista.map(n => `<div class="cartao" style="${n.lida ? 'opacity:.6' : ''};cursor:pointer" onclick="abrirAlerta('${n.tipo}','${n.refId || ''}')"><div style="display:flex;justify-content:space-between;gap:10px"><div>${esc(n.texto)}
-        <div class="meta">${esc(String(n.criadoEm || '').slice(0, 16).replace('T', ' '))}</div></div>
+        <div class="meta">${tempoRelativo(n.criadoEm)}</div></div>
         <button title="Apagar alerta" style="background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;flex:none" onclick="apagarAlerta('${n.id}')"><svg viewBox="0 0 24 24" style="width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button></div></div>`).join('')
         || '<p class="meta">Sem alertas desta origem.</p>');
     return;
@@ -481,7 +827,7 @@ function vAlertas() {
     (Object.keys(grupos).map(o => `<div class="cartao" style="cursor:pointer" onclick="alertaAberto='${o.replace(/'/g, "\\'")}';desenhar()">
       <b>${esc(o)}</b>${grupos[o].novas ? ` <span class="meta">· ${grupos[o].novas} nova(s)</span>` : ''}
       <div class="meta">${grupos[o].total} alerta(s) — toca para ver</div></div>`).join('')
-      || '<p class="meta">Sem alertas.</p>');
+      || '<div class="cartao vazio"><b>Sem alertas</b>Quando um irmão comentar, disser Amém ou orar por ti, aparece aqui.</div>');
 }
 function abrirAlerta(tipo, refId) {
   alertaAberto = null;
@@ -545,6 +891,7 @@ function mudarFoto(input) {
     const d = await api('atualizarPerfil', { foto });
     if (d.ok) {
       dados.eu.foto = foto;
+      cacheFotos[dados.eu.id] = { v: '', f: foto }; guardarCacheFotos();
       if (mapaMembros[dados.eu.id]) mapaMembros[dados.eu.id].foto = foto;
       desenhar();
     } else {
@@ -580,8 +927,12 @@ function vPerfilPublico() {
     <h3>${esc(m.nome)}${selo(m)}</h3><p>${esc(m.bio || '')}</p>
     <p class="meta">${esc([m.cidade, m.pais].filter(Boolean).join(', '))}${m.igreja ? ' · ' + esc(m.igreja) : ''}</p>
     ${m.id !== dados.eu.id ? `<button class="btn" onclick="conversaCom='${m.id}';vista='mensagens';desenhar()">Enviar mensagem</button>` : ''}</div>
-    <h3>Publicações</h3>` + (posts.map(p => `<div class="cartao"><p>${esc(p.texto)}</p>
-      <div class="meta">Amém (${p.amens})</div></div>`).join('') || '<p class="meta">Sem publicações.</p>');
+    <h3>Publicações</h3>` + (posts.map(p => `<div class="cartao">
+      <div class="meta">${tempoRelativo(p.criadoEm)}</div>
+      ${p.texto ? `<p>${esc(p.texto)}</p>` : ''}
+      ${p.imagem ? `<img class="foto-post" loading="lazy" decoding="async" src="${p.imagem}" alt="Foto da publicação" onclick="verImagem(this.src)">` : ''}
+      <div class="meta" style="margin-top:8px">Amém (${p.amens})</div></div>`).join('')
+      || '<div class="cartao vazio"><b>Sem publicações</b>Este irmão ainda não publicou no mural.</div>');
 }
 
 function vDirecao() {
@@ -647,11 +998,20 @@ async function definirAcesso(modo, btn) {
 }
 
 function vInstalar() {
+  const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  const rotuloNotif = perm === 'granted' ? 'Notificações ativadas'
+    : perm === 'denied' ? 'Notificações bloqueadas nas definições'
+    : perm === 'unsupported' ? 'Notificações não suportadas neste aparelho'
+    : 'Ativar notificações';
   $('#app').innerHTML = `<h2>Instalar a app</h2><div class="cartao" style="text-align:center">
     <img data-logo="completo" style="width:140px;height:140px;border-radius:26px" alt="JMUT">
     <p>Instala a Rede Social Cristã JMUT no ecrã do teu telemóvel.</p>
     <button class="btn" onclick="instalar()">Instalar a app no telemóvel</button>
-    <p class="meta">Android: um clique instala. iPhone: toca em Partilhar → «Adicionar ao ecrã principal».</p></div>`;
+    <p class="meta">Android: um clique instala. iPhone: toca em Partilhar → «Adicionar ao ecrã principal».</p></div>
+    <div class="cartao"><b>${ICO_SINO} Notificações</b>
+    <p>Recebe um aviso no telemóvel quando chegar uma mensagem nova ou um alerta, mesmo com a app em segundo plano.</p>
+    <button class="btn ${perm === 'granted' ? 'sec' : ''}" ${perm === 'granted' || perm === 'unsupported' ? 'disabled' : ''} onclick="ativarNotificacoes(this)">${rotuloNotif}</button>
+    <p class="meta">No iPhone, as notificações funcionam com a app instalada no ecrã principal.</p></div>`;
 }
 async function instalar() {
   if (promptInstalar) { promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; }
@@ -661,8 +1021,9 @@ async function instalar() {
 function vAjuda() {
   const comum = `
     <div class="cartao"><b>Bem-vindo à Rede Social Cristã JMUT</b><p>Um espaço de comunhão dos Jovens da Mensagem do Último Tempo: partilha a Palavra, ora pelos irmãos e conversa em edificação.</p></div>
-    <div class="cartao"><b>Mural</b><p>Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. Puxa para baixo para atualizar.</p></div>
-    <div class="cartao"><b>Mensagens</b><p>Conversa em privado com os membros. Podes apagar as tuas mensagens e os teus comentários no ícone do balde.</p></div>
+    <div class="cartao"><b>Mural</b><p>Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. A foto fica visível por 7 dias; depois some só a foto e o texto fica. No topo encontras o versículo do dia. Puxa para baixo para atualizar.</p></div>
+    <div class="cartao"><b>Notificações</b><p>Em Mais → Instalar podes ativar as notificações para seres avisado de mensagens e alertas novos no telemóvel.</p></div>
+    <div class="cartao"><b>Mensagens</b><p>Conversa em privado com os membros. Podes apagar as tuas mensagens, comentários e publicações no ícone do balde; a direção pode remover conteúdo inadequado de qualquer membro.</p></div>
     <div class="cartao"><b>Palavra e Oração</b><p>Na Palavra encontras pregações, vídeos e meditações. Na Oração deixas o teu pedido e intercedes pelos pedidos dos irmãos.</p></div>
     <div class="cartao"><b>Perfil e selos</b><p>Tocar na foto abre a foto em tamanho total; tocar no nome abre o perfil. Selo roxo: conta verificada. Selo dourado: conta premium.</p></div>
     <div class="cartao"><b>Instalar no telefone</b><p>Na aba Instalar tens os passos para colocar o ícone da rede no ecrã principal, como uma aplicação.</p></div>
@@ -729,7 +1090,10 @@ async function demoApi(acao, p) {
       pendentes: admin ? b.membros.filter(m => m.estado === 'Pendente').map(m => ({ ...demoPublico(m), email: m.email })) : [],
       acesso: eu.papel === 'direcao' ? b.acesso : null };
   }
-  else if (acao === 'publicar') b.publicacoes.push({ id: uid(), membroId: eu.id, texto: p.texto, oficial: admin && !!p.oficial, criadoEm: new Date().toISOString() });
+  else if (acao === 'publicar') b.publicacoes.push({ id: uid(), membroId: eu.id, texto: p.texto, imagem: p.imagem || '', oficial: admin && !!p.oficial, criadoEm: new Date().toISOString() });
+  else if (acao === 'apagarPublicacao') { const post = b.publicacoes.find(x => x.id === p.publicacaoId);
+    if (post && (admin || post.membroId === eu.id)) b.publicacoes = b.publicacoes.filter(x => x.id !== p.publicacaoId); }
+  else if (acao === 'guardarSubscricaoPush') { /* demonstração: nada a guardar */ }
   else if (acao === 'amem') { const i = b.amens.findIndex(a => a.publicacaoId === p.publicacaoId && a.membroId === eu.id);
     if (i >= 0) b.amens.splice(i, 1); else { b.amens.push({ id: uid(), publicacaoId: p.publicacaoId, membroId: eu.id });
       const post = b.publicacoes.find(x => x.id === p.publicacaoId);
@@ -766,11 +1130,19 @@ async function demoApi(acao, p) {
 
 if (token) recarregar(); else telaEntrada();
 setInterval(() => {
-  if (!token || !dados || document.hidden) return;
+  if (!token || !dados) return;
   const ativo = document.activeElement;
-  if (ativo && (ativo.tagName === 'INPUT' || ativo.tagName === 'TEXTAREA') && ativo.value) return;
+  // A escrever: não redesenha por cima (os textos também ficam
+  // preservados no desenhar). Em segundo plano continua a
+  // verificar para poder avisar com notificação local.
+  if (!document.hidden && ativo
+      && (ativo.tagName === 'INPUT' || ativo.tagName === 'TEXTAREA')
+      && ativo.value) return;
   recarregar();
-}, 30000);
+}, 12000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && token && dados) recarregar();
+});
 
 // Puxar para atualizar (como nas outras redes sociais)
 (function(){
