@@ -283,7 +283,7 @@ function vMural() {
       return `<div class="cartao">${cabecalhoMembro(autor, post.oficial ? 'Publicação oficial' : '')}
         <p>${esc(post.texto)}</p>
         <div class="acoes"><button class="btn ${post.meuAmem ? '' : 'sec'} peq" onclick="amem('${post.id}')">Amém (${post.amens})</button></div>
-        ${post.comentarios.map(c => `<div style="margin-top:10px">${cabecalhoMembro(membro(c.membroId))}<p style="margin:4px 0 0 56px">${esc(c.texto)}</p></div>`).join('')}
+        ${post.comentarios.map(c => `<div style="margin-top:10px">${cabecalhoMembro(membro(c.membroId))}<p style="margin:4px 0 0 56px">${esc(c.texto)}${(c.membroId === dados.eu.id || souAdmin()) ? ` <button title="Apagar comentário" style="background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;padding:0 0 0 6px;vertical-align:-3px" onclick="apagarComentario('${post.id}','${c.id}')"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>` : ''}</p></div>`).join('')}
         <div class="linha-msg" style="margin-top:10px"><input id="com-${post.id}" placeholder="Comentar...">
         <button class="btn sec peq" onclick="comentar('${post.id}',this)">Enviar</button></div></div>`;
     }).join('');
@@ -304,6 +304,13 @@ async function amem(id) {
   post.meuAmem = !post.meuAmem; post.amens += post.meuAmem ? 1 : -1; desenhar();
   const d = await api('amem', { publicacaoId: id });
   if (!d.ok) { post.meuAmem = !post.meuAmem; post.amens += post.meuAmem ? 1 : -1; desenhar(); alert(d.erro); }
+}
+async function apagarComentario(postId, comId) {
+  if (!confirm('Apagar este comentário?')) return;
+  const post = dados.publicacoes.find(p => p.id === postId);
+  if (post) { post.comentarios = post.comentarios.filter(c => c.id !== comId); desenhar(); }
+  const d = await api('apagarComentario', { comentarioId: comId });
+  if (!d.ok) { alert(d.erro || 'Não foi possível apagar.'); recarregar(); }
 }
 async function comentar(id, btn) {
   const texto = $('#com-' + id).value.trim(); if (!texto) return;
@@ -571,15 +578,19 @@ async function instalar() {
 }
 
 function vAjuda() {
-  $('#app').innerHTML = `<h2>Ajuda</h2>
-    <div class="cartao"><b>As abas do membro</b><p>Mural, Mensagens, Palavra, Oração, Alertas e Perfil.
-    Direção e Acesso aparecem só nas contas administrativas.</p></div>
-    <div class="cartao"><b>Foto e nome</b><p>Tocar na foto abre a foto em tamanho total.
-    Tocar no nome abre o perfil dessa pessoa.</p></div>
-    <div class="cartao"><b>Selos</b><p>Selo roxo: conta verificada/direção. Selo dourado: conta premium.
-    A direção pode ativar selos a membros quando achar conveniente.</p></div>
-    <div class="cartao"><b>Administradores</b><p>Pode haver vários administradores; a direção principal
-    promove e remove, e nunca pode ser removida.</p></div>`;
+  const comum = `
+    <div class="cartao"><b>Bem-vindo à Rede Social Cristã JMUT</b><p>Um espaço de comunhão dos Jovens da Mensagem do Último Tempo: partilha a Palavra, ora pelos irmãos e conversa em edificação.</p></div>
+    <div class="cartao"><b>Mural</b><p>Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. Puxa para baixo para atualizar.</p></div>
+    <div class="cartao"><b>Mensagens</b><p>Conversa em privado com os membros. Podes apagar as tuas mensagens e os teus comentários no ícone do balde.</p></div>
+    <div class="cartao"><b>Palavra e Oração</b><p>Na Palavra encontras pregações, vídeos e meditações. Na Oração deixas o teu pedido e intercedes pelos pedidos dos irmãos.</p></div>
+    <div class="cartao"><b>Perfil e selos</b><p>Tocar na foto abre a foto em tamanho total; tocar no nome abre o perfil. Selo roxo: conta verificada. Selo dourado: conta premium.</p></div>
+    <div class="cartao"><b>Instalar no telefone</b><p>Na aba Instalar tens os passos para colocar o ícone da rede no ecrã principal, como uma aplicação.</p></div>
+    <div class="cartao"><b>Regras de comunhão</b><p>Publica com respeito e edificação. Conteúdo ofensivo pode ser removido pela direção.</p></div>
+    <div class="cartao"><b>Contactos</b><p>Dúvidas ou pedidos: fala com a direção pela aba Mensagens, ou segue a JMUT News no Facebook e no Instagram.</p></div>`;
+  const direcao = souAdmin() ? `
+    <div class="cartao"><b>Direção (só para administradores)</b><p>Em Mais → Direção aprovas ou recusas contas, promoves administradores e ativas selos verificados/premium. Como administrador podes apagar qualquer comentário inadequado no ícone do balde.</p></div>
+    <div class="cartao"><b>Acesso</b><p>Em Mais → Acesso fica registada a preferência de acesso fechado ou aberto da rede.</p></div>` : '';
+  $('#app').innerHTML = '<h2>Ajuda</h2>' + comum + direcao;
 }
 
 // ---------- modo demonstração local (sem servidor) ----------
