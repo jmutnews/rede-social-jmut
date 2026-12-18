@@ -322,7 +322,7 @@ function vMensagens() {
     const msgs = dados.mensagens.filter(m => (m.deId === conversaCom && m.paraId === dados.eu.id) || (m.deId === dados.eu.id && m.paraId === conversaCom));
     $('#app').innerHTML = `<button class="btn sec peq" onclick="conversaCom=null;desenhar()">← Voltar</button>
       <div style="margin:12px 0">${cabecalhoMembro(outro)}</div>
-      ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">${esc(m.texto)}${m.deId === dados.eu.id ? ` <button title="Apagar" style="background:none;border:0;color:inherit;opacity:.65;cursor:pointer;font-size:13px" onclick="apagarMensagem('${m.id}')">🗑</button>` : ''}</div>`).join('')} || '<p class="meta">Sem mensagens ainda.</p>'}
+      ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">${esc(m.texto)}${m.deId === dados.eu.id ? ` <button title="Apagar" style="background:none;border:0;color:inherit;opacity:.75;cursor:pointer;padding:0 0 0 6px;vertical-align:-3px" onclick="apagarMensagem('${m.id}')"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>` : ''}</div>`).join('') || '<p class="meta">Sem mensagens ainda.</p>'}
       <div class="linha-msg"><input id="nova-msg" placeholder="Escreve a mensagem...">
       <button class="btn" onclick="enviarMensagem(this)">Enviar</button></div>`;
     dados.mensagens.forEach(m => { if (m.deId === conversaCom) m.lida = true; });
