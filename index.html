@@ -103,7 +103,7 @@ const LOGO_ICONE = 'logo-rede-icone.png';
 const LOGO_COMPLETO = 'logo-rede-completo.png';
 function aplicarLogos() { document.querySelectorAll('img[data-logo]').forEach(i => { i.src = i.dataset.logo === 'completo' ? LOGO_COMPLETO : LOGO_ICONE; }); }
 let token = localStorage.getItem('jmut_token') || '';
-let alertaAberto = null;
+let alertaAberto = null, novaConversa = false;
 let dados = null, vista = 'mural', conversaCom = null, perfilDe = null, preview = false;
 let promptInstalar = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; });
@@ -141,13 +141,17 @@ async function api(acao, extra = {}) {
 async function atualizarManual(btn) {
   const svg = btn.querySelector('svg');
   if (svg) svg.style.animation = 'girar .7s linear infinite';
-  await recarregar();
+  await recarregar(true);
   if (svg) svg.style.animation = '';
 }
-async function recarregar() {
+let ultimoEstado = '';
+async function recarregar(forcar) {
   const d = await api('estado');
   if (!d.ok) { token=''; localStorage.removeItem('jmut_token'); telaEntrada(); return; }
-  dados = d; mapaMembros = {}; d.membros.forEach(m => mapaMembros[m.id] = m); desenhar();
+  const assinatura = JSON.stringify([d.publicacoes, d.mensagens, d.notificacoes, d.oracoes,
+    d.membros.map(m => [m.id, m.nome, m.foto, m.papel, m.seloVerificado, m.seloPremium])]);
+  dados = d; mapaMembros = {}; d.membros.forEach(m => mapaMembros[m.id] = m);
+  if (forcar || assinatura !== ultimoEstado) { ultimoEstado = assinatura; desenhar(); }
 }
 function seloSvg(cor, titulo) {
   return `<span class="selo" title="${titulo}"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="${cor}" d="M12 1l2.4 2.1 3.1-.5 1 3 3 1-.5 3.1L23 12l-2 2.3.5 3.1-3 1-1 3-3.1-.5L12 23l-2.4-2.1-3.1.5-1-3-3-1 .5-3.1L1 12l2-2.3L2.5 6.6l3-1 1-3 3.1.5z"/><path fill="#fff" d="M10.6 15.6l-3-3 1.4-1.4 1.6 1.6 4.4-4.4 1.4 1.4z"/></svg></span>`;
@@ -167,7 +171,7 @@ function cabecalhoMembro(m, extra = '') {
   return `<div class="cab">${avatar(m)}<div><span class="nome" onclick="abrirPerfil('${m.id}')">${esc(m.nome)}</span>${selo(m)}<div class="meta">${extra}</div></div></div>`;
 }
 function abrirPerfil(id) { perfilDe = id; vista = 'perfilPublico'; desenhar(); }
-function mostrar(v) { vista = v; conversaCom = null; desenhar(); }
+function mostrar(v) { vista = v; conversaCom = null; novaConversa = false; desenhar(); }
 function sairPreview() { preview = false; $('#faixaPreview').classList.add('oculto'); vista = 'direcao'; desenhar(); }
 
 // ---------- entrada ----------
@@ -360,14 +364,20 @@ function vMensagens() {
     api('marcarMensagensLidas', { deId: conversaCom });
     return;
   }
-  const outros = dados.membros.filter(m => m.id !== dados.eu.id);
-  $('#app').innerHTML = '<h2>Mensagens</h2>' + (outros.map(m => {
+  const todos = dados.membros.filter(m => m.id !== dados.eu.id);
+  const comConversa = todos.filter(m => dados.mensagens.some(x => x.deId === m.id || x.paraId === m.id));
+  const outros = novaConversa ? todos : comConversa;
+  $('#app').innerHTML = '<h2>Mensagens</h2>' +
+    (novaConversa
+      ? '<button class="btn sec peq" onclick="novaConversa=false;desenhar()">← Voltar às conversas</button><p class="meta">Escolhe com quem queres conversar:</p>'
+      : '<button class="btn peq" onclick="novaConversa=true;desenhar()">Nova conversa</button>') +
+    (outros.map(m => {
     const naoLidas = dados.mensagens.filter(x => x.deId === m.id && x.paraId === dados.eu.id && !x.lida).length;
     const temConversa = dados.mensagens.some(x => x.deId === m.id || x.paraId === m.id);
     return `<div class="cartao" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
       <div style="flex:1;cursor:pointer" onclick="conversaCom='${m.id}';desenhar()">${cabecalhoMembro(m, naoLidas ? naoLidas + ' nova(s)' : '')}</div>
       ${temConversa ? `<button title="Apagar conversa" style="background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;flex:none" onclick="apagarConversa('${m.id}')"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>` : ''}</div>`;
-  }).join('') || '<p class="meta">Ainda não há outros membros aprovados.</p>');
+  }).join('') || (novaConversa ? '<p class="meta">Ainda não há outros membros aprovados.</p>' : '<p class="meta">Ainda não tens conversas. Toca em Nova conversa para começar.</p>'));
 }
 async function apagarConversa(outroId) {
   if (!await confirmarJMUT('Apagar conversa','A conversa sai da tua conta. A outra pessoa continua a ver as mensagens dela.','Apagar só para mim')) return;
@@ -464,6 +474,7 @@ function vAlertas() {
   const origem = n => (n.texto.match(/^([^ ]+(?: [^ ]+){0,2}?) (comentou|disse|enviou|apoiou|começou|criou|foi|teve|recebeu)/) || [])[1] || 'JMUT';
   const lista = alertaAberto ? dados.notificacoes.filter(n => origem(n) === alertaAberto) : null;
   if (lista) {
+    if (lista.some(n => !n.lida)) { lista.forEach(n => n.lida = true); api('marcarAlertasLidos'); }
     $('#app').innerHTML = `<button class="btn sec peq" onclick="alertaAberto=null;desenhar()">← Alertas</button>
       <h2>${esc(alertaAberto)}</h2>` +
       (lista.map(n => `<div class="cartao" style="${n.lida ? 'opacity:.6' : ''};cursor:pointer" onclick="abrirAlerta('${n.tipo}','${n.refId || ''}')"><div style="display:flex;justify-content:space-between;gap:10px"><div>${esc(n.texto)}
@@ -475,9 +486,7 @@ function vAlertas() {
   const grupos = {};
   dados.notificacoes.forEach(n => { const o = origem(n); grupos[o] = grupos[o] || { total: 0, novas: 0 }; grupos[o].total++; if (!n.lida) grupos[o].novas++; });
   $('#app').innerHTML = `<h2>Alertas</h2>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn sec peq" onclick="marcarAlertas(this)">Marcar todos como lidos</button>
-    <button class="btn sec peq" onclick="limparAlertas(this)">Limpar alertas lidos</button></div>` +
+    <button class="btn sec peq" onclick="limparAlertas(this)">Limpar alertas lidos</button>` +
     (Object.keys(grupos).map(o => `<div class="cartao" style="cursor:pointer" onclick="alertaAberto='${o.replace(/'/g, "\\'")}';desenhar()">
       <b>${esc(o)}</b>${grupos[o].novas ? ` <span class="meta">· ${grupos[o].novas} nova(s)</span>` : ''}
       <div class="meta">${grupos[o].total} alerta(s) — toca para ver</div></div>`).join('')
