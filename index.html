@@ -297,21 +297,44 @@ async function publicar(btn) {
     criadoEm: new Date().toISOString(), amens: 0, meuAmem: false, comentarios: [] };
   dados.publicacoes.unshift(temp); desenhar();
   const d = await api('publicar', { texto, oficial });
-  if (!d.ok) { dados.publicacoes = dados.publicacoes.filter(p => p !== temp); desenhar(); alert(d.erro); }
+  if (!d.ok) { dados.publicacoes = dados.publicacoes.filter(p => p !== temp); desenhar(); avisar(d.erro); }
   fim();
 }
 async function amem(id) {
   const post = dados.publicacoes.find(p => p.id === id); if (!post) return;
   post.meuAmem = !post.meuAmem; post.amens += post.meuAmem ? 1 : -1; desenhar();
   const d = await api('amem', { publicacaoId: id });
-  if (!d.ok) { post.meuAmem = !post.meuAmem; post.amens += post.meuAmem ? 1 : -1; desenhar(); alert(d.erro); }
+  if (!d.ok) { post.meuAmem = !post.meuAmem; post.amens += post.meuAmem ? 1 : -1; desenhar(); avisar(d.erro); }
 }
+
+// ---------- janela elegante JMUT (substitui alert/confirm/prompt do sistema) ----------
+function janelaJMUT(titulo, texto, botoes) {
+  return new Promise(resolve => {
+    const fundo = document.createElement('div');
+    fundo.style.cssText = 'position:fixed;inset:0;background:rgba(43,10,40,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:22px';
+    fundo.innerHTML = `<div style="background:#fff;border-radius:22px;max-width:360px;width:100%;padding:24px;box-shadow:0 18px 50px rgba(108,28,101,.35);font-family:Poppins,sans-serif">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <img src="logo-rede-icone.png" style="width:34px;height:34px;border-radius:9px">
+        <b style="color:#6C1C65;font-size:17px">${titulo}</b></div>
+      <p style="margin:0 0 18px;color:#333;line-height:1.5">${texto}</p>
+      <div style="display:flex;flex-direction:column;gap:9px">
+      ${botoes.map((b,i)=>`<button data-i="${i}" style="border-radius:999px;padding:12px;font-family:Poppins,sans-serif;font-weight:600;cursor:pointer;${b.principal?'background:#6C1C65;color:#fff;border:0':'background:#fff;color:#6C1C65;border:1.5px solid #6C1C65'}">${b.rotulo}</button>`).join('')}
+      </div></div>`;
+    fundo.querySelectorAll('button').forEach(btn => btn.onclick = () => { fundo.remove(); resolve(botoes[+btn.dataset.i].valor); });
+    fundo.onclick = e => { if (e.target === fundo) { fundo.remove(); resolve(null); } };
+    document.body.appendChild(fundo);
+  });
+}
+const avisar = texto => janelaJMUT('JMUT', texto, [{ rotulo: 'Entendido', valor: true, principal: true }]);
+const confirmarJMUT = (titulo, texto, rotulo) => janelaJMUT(titulo, texto,
+  [{ rotulo, valor: true, principal: true }, { rotulo: 'Cancelar', valor: false }]);
+
 async function apagarComentario(postId, comId) {
-  if (!confirm('Apagar este comentário?')) return;
+  if (!await confirmarJMUT('Apagar comentário','Tens a certeza? O comentário será removido.','Apagar')) return;
   const post = dados.publicacoes.find(p => p.id === postId);
   if (post) { post.comentarios = post.comentarios.filter(c => c.id !== comId); desenhar(); }
   const d = await api('apagarComentario', { comentarioId: comId });
-  if (!d.ok) { alert(d.erro || 'Não foi possível apagar.'); recarregar(); }
+  if (!d.ok) { avisar(d.erro || 'Não foi possível apagar.'); recarregar(); }
 }
 async function comentar(id, btn) {
   const texto = $('#com-' + id).value.trim(); if (!texto) return;
@@ -320,7 +343,7 @@ async function comentar(id, btn) {
   const temp = { id: 'temp' + Date.now(), membroId: dados.eu.id, texto };
   post.comentarios.push(temp); desenhar();
   const d = await api('comentar', { publicacaoId: id, texto });
-  if (!d.ok) { post.comentarios = post.comentarios.filter(c => c !== temp); desenhar(); alert(d.erro); }
+  if (!d.ok) { post.comentarios = post.comentarios.filter(c => c !== temp); desenhar(); avisar(d.erro); }
   fim();
 }
 
@@ -347,23 +370,26 @@ function vMensagens() {
   }).join('') || '<p class="meta">Ainda não há outros membros aprovados.</p>');
 }
 async function apagarConversa(outroId) {
-  if (!confirm('Apagar esta conversa da tua conta? A outra pessoa continua a ver as mensagens dela.')) return;
+  if (!await confirmarJMUT('Apagar conversa','A conversa sai da tua conta. A outra pessoa continua a ver as mensagens dela.','Apagar só para mim')) return;
   dados.mensagens = dados.mensagens.filter(m => m.deId !== outroId && m.paraId !== outroId); desenhar();
   const d = await api('apagarConversa', { outroId });
-  if (!d.ok) { alert(d.erro || 'Não foi possível apagar.'); recarregar(); }
+  if (!d.ok) { avisar(d.erro || 'Não foi possível apagar.'); recarregar(); }
 }
 async function apagarMensagem(id) {
   const msg = dados.mensagens.find(m => m.id === id);
   const minha = msg && msg.deId === dados.eu.id;
-  const escolha = prompt(minha
-    ? 'Apagar mensagem:\n1 = Apagar só para mim\n2 = Apagar para todos\nEscreve 1 ou 2:'
-    : 'Apagar esta mensagem só para ti? Escreve 1 para confirmar:');
+  const botoes = minha
+    ? [{ rotulo: 'Apagar só para mim', valor: 'mim', principal: true },
+       { rotulo: 'Apagar para todos', valor: 'todos' },
+       { rotulo: 'Cancelar', valor: null }]
+    : [{ rotulo: 'Apagar só para mim', valor: 'mim', principal: true },
+       { rotulo: 'Cancelar', valor: null }];
+  const escolha = await janelaJMUT('Apagar mensagem',
+    minha ? 'Escolhe como queres apagar esta mensagem.' : 'A mensagem sai da tua conta. A outra pessoa continua a vê-la.', botoes);
   if (!escolha) return;
-  const paraTodos = minha && escolha.trim() === '2';
-  if (escolha.trim() !== '1' && !paraTodos) return;
   dados.mensagens = dados.mensagens.filter(m => m.id !== id); desenhar();
-  const d = await api('apagarMensagem', { mensagemId: id, paraTodos });
-  if (!d.ok) { alert(d.erro || 'Não foi possível apagar.'); recarregar(); }
+  const d = await api('apagarMensagem', { mensagemId: id, paraTodos: escolha === 'todos' });
+  if (!d.ok) { avisar(d.erro || 'Não foi possível apagar.'); recarregar(); }
 }
 async function enviarMensagem(btn) {
   const texto = $('#nova-msg').value.trim(); if (!texto) return;
@@ -371,7 +397,7 @@ async function enviarMensagem(btn) {
   const temp = { id: 'temp' + Date.now(), deId: dados.eu.id, paraId: conversaCom, texto, lida: true };
   dados.mensagens.push(temp); desenhar();
   const d = await api('enviarMensagem', { paraId: conversaCom, texto });
-  if (!d.ok) { dados.mensagens = dados.mensagens.filter(m => m !== temp); desenhar(); alert(d.erro); }
+  if (!d.ok) { dados.mensagens = dados.mensagens.filter(m => m !== temp); desenhar(); avisar(d.erro); }
   fim();
 }
 
@@ -400,14 +426,14 @@ async function palavraAdicionar(btn) {
   const fim = ocupado(btn, 'A guardar…');
   const d = await api('palavraAdicionar', item);
   if (d.ok) { dados.palavra.unshift({ id: 'temp' + Date.now(), ...item }); desenhar(); }
-  else { alert(d.erro); fim(); }
+  else { avisar(d.erro); fim(); }
 }
 async function palavraRemover(id, btn) {
   const fim = ocupado(btn, 'A remover…');
   const antes = dados.palavra;
   dados.palavra = dados.palavra.filter(i => i.id !== id); desenhar();
   const d = await api('palavraRemover', { id });
-  if (!d.ok) { dados.palavra = antes; desenhar(); alert(d.erro); }
+  if (!d.ok) { dados.palavra = antes; desenhar(); avisar(d.erro); }
   fim();
 }
 
@@ -424,14 +450,14 @@ async function pedirOracao(btn) {
   const temp = { id: 'temp' + Date.now(), membroId: dados.eu.id, texto, apoios: 0, meuApoio: false };
   dados.oracoes.unshift(temp); desenhar();
   const d = await api('pedirOracao', { texto });
-  if (!d.ok) { dados.oracoes = dados.oracoes.filter(o => o !== temp); desenhar(); alert(d.erro); }
+  if (!d.ok) { dados.oracoes = dados.oracoes.filter(o => o !== temp); desenhar(); avisar(d.erro); }
   fim();
 }
 async function orarPor(id) {
   const o = dados.oracoes.find(x => x.id === id); if (!o) return;
   o.meuApoio = !o.meuApoio; o.apoios += o.meuApoio ? 1 : -1; desenhar();
   const d = await api('orarPor', { oracaoId: id });
-  if (!d.ok) { o.meuApoio = !o.meuApoio; o.apoios += o.meuApoio ? 1 : -1; desenhar(); alert(d.erro); }
+  if (!d.ok) { o.meuApoio = !o.meuApoio; o.apoios += o.meuApoio ? 1 : -1; desenhar(); avisar(d.erro); }
 }
 
 function vAlertas() {
@@ -471,7 +497,7 @@ async function apagarAlerta(id) {
   await api('apagarAlerta', { alertaId: id });
 }
 async function limparAlertas(btn) {
-  if (!confirm('Limpar todos os alertas já lidos?')) return;
+  if (!await confirmarJMUT('Limpar alertas','Limpar todos os alertas já lidos?','Limpar')) return;
   dados.notificacoes = dados.notificacoes.filter(n => !n.lida); desenhar();
   await api('limparAlertasLidos');
 }
@@ -519,11 +545,11 @@ function mudarFoto(input) {
       desenhar();
     } else {
       if (lbl) { lbl.style.opacity = ''; lbl.firstChild.textContent = antes; }
-      alert(d.erro || 'Não foi possível guardar a foto.');
+      avisar(d.erro || 'Não foi possível guardar a foto.');
     }
   };
   img.onerror = () => { if (lbl) { lbl.style.opacity = ''; lbl.firstChild.textContent = antes; }
-    alert('Não consegui ler essa foto. Tenta outra.'); };
+    avisar('Não consegui ler essa foto. Tenta outra.'); };
   img.src = URL.createObjectURL(f);
 }
 async function guardarPerfil(btn) {
@@ -534,12 +560,12 @@ async function guardarPerfil(btn) {
   if (d.ok) { Object.assign(dados.eu, campos);
     if (mapaMembros[dados.eu.id]) Object.assign(mapaMembros[dados.eu.id], campos);
     desenhar(); }
-  else { alert(d.erro); fim(); }
+  else { avisar(d.erro); fim(); }
 }
 async function trocarSenha(btn) {
   const fim = ocupado(btn, 'A guardar…');
   const d = await api('trocarSenha', { senhaAtual: $('#pf-senha-atual').value, novaSenha: $('#pf-senha-nova').value });
-  fim(); alert(d.ok ? 'Senha alterada.' : d.erro);
+  fim(); avisar(d.ok ? 'Senha alterada.' : d.erro);
 }
 
 function vPerfilPublico() {
@@ -581,13 +607,13 @@ async function decidirConta(id, aprovar, btn) {
     dados.pendentes = dados.pendentes.filter(m => m.id !== id);
     if (aprovar && conta) { conta.estado = 'Aprovado'; dados.membros.push(conta); mapaMembros[conta.id] = conta; }
     desenhar();
-  } else { alert(d.erro); fim(); }
+  } else { avisar(d.erro); fim(); }
 }
 async function definirPapel(id, papel, btn) {
   const fim = ocupado(btn, 'A guardar…');
   const d = await api('definirPapel', { membroId: id, papel });
   if (d.ok) { if (mapaMembros[id]) mapaMembros[id].papel = papel; desenhar(); }
-  else { alert(d.erro); fim(); }
+  else { avisar(d.erro); fim(); }
 }
 async function definirSelo(id, seloTipo, ativo, btn) {
   const fim = ocupado(btn, 'A guardar…');
@@ -595,7 +621,7 @@ async function definirSelo(id, seloTipo, ativo, btn) {
   if (d.ok) { const m = mapaMembros[id];
     if (m) m[seloTipo === 'premium' ? 'seloPremium' : 'seloVerificado'] = ativo;
     desenhar(); }
-  else { alert(d.erro); fim(); }
+  else { avisar(d.erro); fim(); }
 }
 
 function vAcesso() {
@@ -613,7 +639,7 @@ function vAcesso() {
 async function definirAcesso(modo, btn) {
   const fim = ocupado(btn, 'A guardar…');
   const d = await api('definirAcesso', { modo });
-  if (d.ok) { dados.acesso = modo; desenhar(); } else { alert(d.erro); fim(); }
+  if (d.ok) { dados.acesso = modo; desenhar(); } else { avisar(d.erro); fim(); }
 }
 
 function vInstalar() {
@@ -625,7 +651,7 @@ function vInstalar() {
 }
 async function instalar() {
   if (promptInstalar) { promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; }
-  else alert('No iPhone: Partilhar → Adicionar ao ecrã principal. No Android/Chrome: menu ⋮ → Instalar aplicação.');
+  else avisar('No iPhone: Partilhar → Adicionar ao ecrã principal. No Android/Chrome: menu ⋮ → Instalar aplicação.');
 }
 
 function vAjuda() {
