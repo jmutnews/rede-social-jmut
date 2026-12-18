@@ -103,6 +103,7 @@ const LOGO_ICONE = 'logo-rede-icone.png';
 const LOGO_COMPLETO = 'logo-rede-completo.png';
 function aplicarLogos() { document.querySelectorAll('img[data-logo]').forEach(i => { i.src = i.dataset.logo === 'completo' ? LOGO_COMPLETO : LOGO_ICONE; }); }
 let token = localStorage.getItem('jmut_token') || '';
+let alertaAberto = null;
 let dados = null, vista = 'mural', conversaCom = null, perfilDe = null, preview = false;
 let promptInstalar = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; });
@@ -418,11 +419,36 @@ async function orarPor(id) {
 }
 
 function vAlertas() {
+  const origem = n => (n.texto.match(/^([^ ]+(?: [^ ]+){0,2}?) (comentou|disse|enviou|apoiou|começou|criou|foi|teve|recebeu)/) || [])[1] || 'JMUT';
+  const lista = alertaAberto ? dados.notificacoes.filter(n => origem(n) === alertaAberto) : null;
+  if (lista) {
+    $('#app').innerHTML = `<button class="btn sec peq" onclick="alertaAberto=null;desenhar()">← Alertas</button>
+      <h2>${esc(alertaAberto)}</h2>` +
+      (lista.map(n => `<div class="cartao" style="${n.lida ? 'opacity:.6' : ''}"><div style="display:flex;justify-content:space-between;gap:10px"><div>${esc(n.texto)}
+        <div class="meta">${esc(String(n.criadoEm || '').slice(0, 16).replace('T', ' '))}</div></div>
+        <button title="Apagar alerta" style="background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;flex:none" onclick="apagarAlerta('${n.id}')"><svg viewBox="0 0 24 24" style="width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button></div></div>`).join('')
+        || '<p class="meta">Sem alertas desta origem.</p>');
+    return;
+  }
+  const grupos = {};
+  dados.notificacoes.forEach(n => { const o = origem(n); grupos[o] = grupos[o] || { total: 0, novas: 0 }; grupos[o].total++; if (!n.lida) grupos[o].novas++; });
   $('#app').innerHTML = `<h2>Alertas</h2>
-    <button class="btn sec peq" onclick="marcarAlertas(this)">Marcar todos como lidos</button>` +
-    (dados.notificacoes.map(n => `<div class="cartao" style="${n.lida ? 'opacity:.6' : ''}">${esc(n.texto)}
-      <div class="meta">${esc(String(n.criadoEm || '').slice(0, 16).replace('T', ' '))}</div></div>`).join('')
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn sec peq" onclick="marcarAlertas(this)">Marcar todos como lidos</button>
+    <button class="btn sec peq" onclick="limparAlertas(this)">Limpar alertas lidos</button></div>` +
+    (Object.keys(grupos).map(o => `<div class="cartao" style="cursor:pointer" onclick="alertaAberto='${o.replace(/'/g, "\\'")}';desenhar()">
+      <b>${esc(o)}</b>${grupos[o].novas ? ` <span class="meta">· ${grupos[o].novas} nova(s)</span>` : ''}
+      <div class="meta">${grupos[o].total} alerta(s) — toca para ver</div></div>`).join('')
       || '<p class="meta">Sem alertas.</p>');
+}
+async function apagarAlerta(id) {
+  dados.notificacoes = dados.notificacoes.filter(n => n.id !== id); desenhar();
+  await api('apagarAlerta', { alertaId: id });
+}
+async function limparAlertas(btn) {
+  if (!confirm('Limpar todos os alertas já lidos?')) return;
+  dados.notificacoes = dados.notificacoes.filter(n => !n.lida); desenhar();
+  await api('limparAlertasLidos');
 }
 async function marcarAlertas(btn) {
   const fim = ocupado(btn, 'A guardar…');
