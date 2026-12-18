@@ -95,9 +95,10 @@ header h1{font-size:15px;line-height:1.25;letter-spacing:.4px;white-space:nowrap
   <button aria-label="Fechar">×</button><img id="fotoTotalImg" alt="Foto em tamanho total">
 </div>
 <script>
-// ===== COLAR AQUI o URL da Aplicação Web do Apps Script (conta newsjmut@gmail.com) =====
-const API_URL = "https://script.google.com/macros/s/AKfycbzjq3wOgNbm5LkwEQU18VSM2nAM1mu8hYljh5hIl_DXNhsO3S5sdfHmcFcMG5YzAwT2/exec";
-// Sem API_URL, a app funciona em modo de demonstração local (dados só neste aparelho).
+// ===== Motor Supabase (projeto da conta newsjmut@gmail.com) =====
+const SUPABASE_URL = "https://wffqgeqwwzmtjiuzjayy.supabase.co";
+const SUPABASE_KEY = "sb_publishable_MTFShLQYKqGz4n4TyqhVpw_YLr9BntP";
+const API_URL = SUPABASE_URL + "/rest/v1/rpc/api";
 
 const LOGO_ICONE = 'logo-rede-icone.png';
 const LOGO_COMPLETO = 'logo-rede-completo.png';
@@ -117,22 +118,12 @@ function ocupado(btn, texto) { if (!btn) return () => {};
 const souAdmin = () => !preview && dados && (dados.eu.papel === 'admin' || dados.eu.papel === 'direcao');
 const souDirecao = () => !preview && dados && dados.eu.papel === 'direcao';
 async function api(acao, extra = {}) {
-  if (window.google && google.script && google.script.run) {
-    const viaScript = await new Promise(resolve => {
-      const timer = setTimeout(() => resolve(null), 20000);
-      google.script.run
-        .withSuccessHandler(d => { clearTimeout(timer); resolve(d); })
-        .withFailureHandler(() => { clearTimeout(timer); resolve(null); })
-        .chamarServidor({ acao, token, ...extra });
-    });
-    if (viaScript) return viaScript;
-    // reserva: ligação direta ao servidor
-  }
-  if (!API_URL) return demoApi(acao, extra);
-  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 45000);
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 30000);
   try {
-    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ acao, token, ...extra }), signal: ctrl.signal });
+    const r = await fetch(API_URL, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY,
+                 'Authorization': 'Bearer ' + SUPABASE_KEY },
+      body: JSON.stringify({ p: { acao, token, ...extra } }), signal: ctrl.signal });
     return await r.json();
   } catch (e) {
     return { ok: false, erro: 'Ligação lenta ou sem resposta do servidor. Espera uns segundos e tenta outra vez.' };
