@@ -83,8 +83,19 @@ header h1{font-size:15px;line-height:1.25;letter-spacing:.4px;white-space:nowrap
 .vazio{text-align:center;color:var(--cinza);padding:26px 16px}
 .vazio b{color:var(--roxo);display:block;margin-bottom:6px;font-size:16px}
 .bolha .hora{font-size:10px;opacity:.75;text-align:right;margin-top:3px}
-.btn-lixo{background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;padding:4px}
-.btn-lixo svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.btn-lixo{background:none;border:0;color:#6C1C65;opacity:.85;cursor:pointer;padding:0;width:32px;height:32px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;vertical-align:middle}
+.btn-lixo svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bolha .rodape-msg{display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.btn-lixo-msg{width:32px;height:32px;min-width:32px;border:0;background:none;color:#6C1C65;opacity:.85;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+.btn-lixo-msg svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bolha.minha .btn-lixo-msg{color:#fff;opacity:.92}
+.foto-post-wrap{position:relative;margin-top:10px}
+.foto-post-wrap .foto-post{margin-top:0}
+.btn-lixo-foto{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--roxo);background:#fff;color:#6C1C65;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.btn-lixo-foto svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+    /* Botão circular de atualizar: só no computador (no telemóvel puxa-se o ecrã) */
+    @media (pointer: coarse) { .btn-atualizar { display: none !important; } }
 </style>
 </head>
 <body>
@@ -98,7 +109,7 @@ header h1{font-size:15px;line-height:1.25;letter-spacing:.4px;white-space:nowrap
   <img class="logo" data-logo="icone" alt="JMUT">
   <h1>REDE SOCIAL<br>CRISTÃ JMUT</h1></button>
   <div class="atalhos">
-    <button class="btn-ico" title="Atualizar" aria-label="Atualizar" onclick="atualizarManual(this)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg></button>
+    <button class="btn-ico btn-atualizar" title="Atualizar" aria-label="Atualizar" onclick="atualizarManual(this)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg></button>
     <button class="btn-ico" title="Instalar" aria-label="Instalar" onclick="mostrar('instalar')"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19h16"/></svg></button>
     <button class="btn-ico" title="Ajuda" aria-label="Ajuda" onclick="mostrar('ajuda')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1.5"/><circle cx="12" cy="17" r=".6"/></svg></button>
   </div>
@@ -122,6 +133,7 @@ const LOGO_COMPLETO = 'logo-rede-completo.png';
 function aplicarLogos() { document.querySelectorAll('img[data-logo]').forEach(i => { i.src = i.dataset.logo === 'completo' ? LOGO_COMPLETO : LOGO_ICONE; }); }
 let token = localStorage.getItem('jmut_token') || '';
 let alertaAberto = null, novaConversa = false;
+let conversaLidaPara = null, conversaScrollId = null, conversaScrollQtd = 0;
 let dados = null, vista = 'mural', conversaCom = null, perfilDe = null, preview = false;
 let promptInstalar = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; });
@@ -379,15 +391,16 @@ async function recarregar(forcar) {
     }
     const assinatura = JSON.stringify([
       d.eu.papel, d.eu.seloVerificado, d.eu.seloPremium,
-      d.membros.map(m => [m.id, m.nome, m.fotoVersao || (m.foto || '').length,
+      d.membros.map(m => [m.id, m.nome, m.bio, m.cidade, m.pais, m.igreja,
+                          m.fotoVersao || (m.foto || '').length,
                           m.papel, m.seloVerificado, m.seloPremium]),
-      d.publicacoes.map(p => [p.id, p.texto,
+      d.publicacoes.map(p => [p.id, p.membroId, p.texto,
         p.imagemVersao || (p.imagem || '').length, p.oficial, p.amens, p.meuAmem,
         p.comentarios.map(c => [c.id, c.texto])]),
       d.mensagens.map(m => [m.id, m.lida]),
       d.notificacoes.map(n => [n.id, n.lida]),
-      d.oracoes.map(o => [o.id, o.apoios, o.meuApoio]),
-      d.palavra.map(i => i.id),
+      d.oracoes.map(o => [o.id, o.texto, o.apoios, o.meuApoio]),
+      d.palavra.map(i => [i.id, i.titulo, i.tipo, i.link, i.descricao]),
       d.pendentes.map(m => m.id), d.acesso]);
     dados = d; mapaMembros = {}; d.membros.forEach(m => mapaMembros[m.id] = m);
     atualizarBadgeApp();
@@ -403,27 +416,26 @@ function selo(m) {
   return '';
 }
 function avatar(m, grande) {
-  if (m.foto) return `<img loading="lazy" decoding="async" class="avatar ${grande ? 'grande' : ''}" src="${m.foto}" alt="${esc(m.nome)}" onclick="verFoto('${m.id}')">`;
+  if (m.foto) return `<img loading="lazy" decoding="async" class="avatar ${grande ? 'grande' : ''}" src="${m.foto}" alt="${esc(m.nome)}" onclick="event.stopPropagation();verFoto('${m.id}')">`;
   return `<div class="avatar ${grande ? 'grande' : ''}">${esc((m.nome || '?')[0].toUpperCase())}</div>`;
 }
 function verFoto(id) { const m = membro(id); if (!m.foto) return;
   $('#fotoTotalImg').src = m.foto; $('#fotoTotal').classList.remove('oculto'); }
 function cabecalhoMembro(m, extra = '') {
-  return `<div class="cab">${avatar(m)}<div><span class="nome" onclick="abrirPerfil('${m.id}')">${esc(m.nome)}</span>${selo(m)}<div class="meta">${extra}</div></div></div>`;
+  return `<div class="cab">${avatar(m)}<div><span class="nome" onclick="event.stopPropagation();abrirPerfil('${m.id}')">${esc(m.nome)}</span>${selo(m)}<div class="meta">${extra}</div></div></div>`;
 }
 function abrirPerfil(id) { perfilDe = id; vista = 'perfilPublico'; desenhar(); }
-function mostrar(v) { vista = v; conversaCom = null; novaConversa = false; desenhar(); }
+function mostrar(v) { vista = v; conversaCom = null; novaConversa = false; conversaLidaPara = null; conversaScrollId = null; desenhar(); }
 function sairPreview() { preview = false; $('#faixaPreview').classList.add('oculto'); vista = 'direcao'; desenhar(); }
 
 // ---------- entrada ----------
 function telaEntrada(modo = 'entrar') { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(aplicarLogos, 0);
   $('#topo').classList.add('oculto'); $('#abas').classList.add('oculto');
-  const demo = !API_URL ? '<p class="aviso">Modo de demonstração local. Entra com <b>direcao@jmut.demo</b> / <b>demo1234</b> ou cria uma conta de teste.</p>' : '';
   if (modo === 'registar') {
     $('#app').innerHTML = `<div class="entrada"><img class="logo" data-logo="completo" alt="JMUT Rede Social Cristã">
-      <h2>REDE SOCIAL CRISTÃ JMUT</h2>${demo}
-      <input id="r-nome" placeholder="Nome completo"><input id="r-email" type="email" placeholder="E-mail">
-      <input id="r-senha" type="password" placeholder="Senha (mínimo 6 caracteres)">
+      <h2>REDE SOCIAL CRISTÃ JMUT</h2>
+      <input id="r-nome" placeholder="Nome completo"><input id="r-email" type="email" placeholder="E-mail" onkeydown="if(event.key==='Enter')registar(document.querySelector('.entrada .btn'))">
+      <input id="r-senha" type="password" placeholder="Senha (mínimo 6 caracteres)" onkeydown="if(event.key==='Enter')registar(document.querySelector('.entrada .btn'))">
       <input id="r-cidade" placeholder="Cidade"><input id="r-pais" placeholder="País">
       <input id="r-igreja" placeholder="Igreja / tabernáculo">
       <p class="meta">A conta fica pendente até aprovação da direção. Receberás confirmação por e-mail.</p>
@@ -432,13 +444,13 @@ function telaEntrada(modo = 'entrar') { var sp=document.getElementById('splash')
   } else if (modo === 'recuperar') {
     $('#app').innerHTML = `<div class="entrada"><img class="logo" data-logo="completo" alt="JMUT">
       <h2>Recuperar a senha</h2><p>Escreve o teu e-mail e enviamos-te um link para criares uma nova senha.</p>
-      <input id="rec-email" type="email" placeholder="E-mail">
+      <input id="rec-email" type="email" placeholder="E-mail" onkeydown="if(event.key==='Enter')recuperar(document.querySelector('.entrada .btn'))">
       <button class="btn" style="width:100%" onclick="recuperar(this)">Enviar link</button>
       <button class="btn-sec" onclick="telaEntrada('entrar')">Voltar</button><p id="msg"></p></div>`;
   } else {
     $('#app').innerHTML = `<div class="entrada"><img class="logo" data-logo="completo" alt="JMUT Rede Social Cristã">
-      <h2>REDE SOCIAL CRISTÃ JMUT</h2>${demo}
-      <input id="e-email" type="email" placeholder="E-mail"><input id="e-senha" type="password" placeholder="Senha">
+      <h2>REDE SOCIAL CRISTÃ JMUT</h2>
+      <input id="e-email" type="email" placeholder="E-mail" onkeydown="if(event.key==='Enter')entrar(document.querySelector('.entrada .btn'))"><input id="e-senha" type="password" placeholder="Senha" onkeydown="if(event.key==='Enter')entrar(document.querySelector('.entrada .btn'))">
       <button class="btn" style="width:100%" onclick="entrar(this)">Entrar</button>
       <button class="btn-sec" onclick="telaEntrada('registar')">Criar conta</button>
       <button class="btn-sec" onclick="telaEntrada('recuperar')">Esqueci a minha senha</button><p id="msg"></p><div style="text-align:center;margin-top:34px;color:#8a7a88;font-size:14px;line-height:1.6">Deus te abençoe. Bem-vindo!<div style="margin-top:10px;font-size:12px;letter-spacing:.5px">© 2026 JMUT</div><div style="display:flex;gap:14px;justify-content:center;margin-top:18px">
@@ -489,7 +501,7 @@ function desenhar() {
     : null;
   setTimeout(aplicarLogos, 0);
   $('#topo').classList.remove('oculto'); $('#abas').classList.remove('oculto');
-  const naoLidasMsg = dados.mensagens.filter(m => m.paraId === dados.eu.id && !m.lida).length;
+  const naoLidasMsg = dados.mensagens.filter(m => m.paraId === dados.eu.id && !m.lida && !(vista === 'mensagens' && m.deId === conversaCom)).length;
   const naoLidos = dados.notificacoes.filter(n => !n.lida).length;
   const ICONES = {
     mural:'<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>',
@@ -562,7 +574,7 @@ function vMural() {
         .filter(Boolean).join(' · ');
       return `<div class="cartao" id="post-${post.id}">${cabecalhoMembro(autor, meta)}
         ${post.texto ? `<p>${esc(post.texto)}</p>` : ''}
-        ${post.imagem ? `<img class="foto-post" loading="lazy" decoding="async" src="${post.imagem}" alt="Foto da publicação" onclick="verImagem(this.src)">` : ''}
+        ${imagemPost(post)}
         ${meu && post.imagem && post.imagemExpiraEm ? `<div class="meta" style="margin-top:6px">${textoExpiracao(post.imagemExpiraEm)}</div>` : ''}
         <div class="acoes" style="align-items:center"><button class="btn ${post.meuAmem ? '' : 'sec'} peq" onclick="amem('${post.id}')">Amém (${post.amens})</button>
         ${(meu || souAdmin()) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar publicação" aria-label="Apagar publicação" onclick="apagarPublicacao('${post.id}')">${ICO_LIXO}</button>` : ''}</div>
@@ -571,6 +583,24 @@ function vMural() {
         <button class="btn sec peq" onclick="comentar('${post.id}',this)">Enviar</button></div></div>`;
     }).join('')
     : `<div class="cartao vazio"><b>Ainda não há publicações</b>Sê o primeiro a partilhar uma palavra, um testemunho ou uma foto com os irmãos.</div>`);
+}
+function imagemPost(post) {
+  if (!post.imagem) return '';
+  const podeApagar = post.membroId === dados.eu.id || souAdmin();
+  return `<div class="foto-post-wrap"><img class="foto-post" loading="lazy" decoding="async" src="${post.imagem}" alt="Foto da publicação" onclick="verImagem(this.src)">`
+    + (podeApagar ? `<button class="btn-lixo-foto" title="Apagar foto" aria-label="Apagar foto da publicação" onclick="event.stopPropagation();apagarImagemPublicacao('${post.id}')">${ICO_LIXO}</button>` : '')
+    + '</div>';
+}
+async function apagarImagemPublicacao(id) {
+  const post = dados.publicacoes.find(p => p.id === id);
+  if (!post || String(id).startsWith('temp')) return;
+  if (!post.texto) { apagarPublicacao(id); return; }
+  if (!await confirmarJMUT('Apagar foto',
+    'A foto sai da publicação para todos. O texto fica.', 'Apagar foto')) return;
+  post.imagem = ''; post.imagemExpiraEm = null;
+  delete memoriaImagens[id]; desenhar();
+  const d = await api('apagarImagemPublicacao', { publicacaoId: id });
+  if (!d.ok) { avisar(d.erro || 'Não foi possível apagar a foto.'); recarregar(true); }
 }
 function verImagem(src) {
   $('#fotoTotalImg').src = src;
@@ -620,6 +650,7 @@ async function publicar(btn) {
   fim();
 }
 async function apagarPublicacao(id) {
+  if (String(id).startsWith('temp')) return;
   if (!await confirmarJMUT('Apagar publicação',
     'Tens a certeza? A publicação, os comentários e os Améns serão removidos.', 'Apagar')) return;
   dados.publicacoes = dados.publicacoes.filter(p => p.id !== id); desenhar();
@@ -656,6 +687,7 @@ const confirmarJMUT = (titulo, texto, rotulo) => janelaJMUT(titulo, texto,
   [{ rotulo, valor: true, principal: true }, { rotulo: 'Cancelar', valor: false }]);
 
 async function apagarComentario(postId, comId) {
+  if (String(comId).startsWith('temp')) return;
   if (!await confirmarJMUT('Apagar comentário','Tens a certeza? O comentário será removido.','Apagar')) return;
   const post = dados.publicacoes.find(p => p.id === postId);
   if (post) { post.comentarios = post.comentarios.filter(c => c.id !== comId); desenhar(); }
@@ -680,13 +712,21 @@ function vMensagens() {
   if (conversaCom) {
     const outro = membro(conversaCom);
     const msgs = dados.mensagens.filter(m => (m.deId === conversaCom && m.paraId === dados.eu.id) || (m.deId === dados.eu.id && m.paraId === conversaCom));
-    $('#app').innerHTML = `<button class="btn sec peq" onclick="conversaCom=null;desenhar()">← Voltar</button>
+    $('#app').innerHTML = `<button class="btn sec peq" onclick="conversaCom=null;conversaLidaPara=null;conversaScrollId=null;desenhar()">← Voltar</button>
       <div style="margin:12px 0">${cabecalhoMembro(outro)}</div>
-      ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">${esc(m.texto)} <button title="Apagar" aria-label="Apagar mensagem" style="background:none;border:0;color:inherit;opacity:.75;cursor:pointer;padding:0 0 0 6px;vertical-align:-3px" onclick="apagarMensagem('${m.id}')">${ICO_LIXO}</button><div class="hora">${tempoRelativo(m.criadoEm)}</div></div>`).join('') || '<div class="cartao vazio"><b>Sem mensagens ainda</b>Escreve a primeira mensagem e começa a conversa em edificação.</div>'}
+      ${msgs.map(m => `<div class="bolha ${m.deId === dados.eu.id ? 'minha' : ''}">${esc(m.texto)}<div class="rodape-msg"><span class="hora">${tempoRelativo(m.criadoEm)}</span><button class="btn-lixo-msg" title="Apagar mensagem" aria-label="Apagar mensagem" onclick="apagarMensagem('${m.id}')">${ICO_LIXO}</button></div></div>`).join('') || '<div class="cartao vazio"><b>Sem mensagens ainda</b>Escreve a primeira mensagem e começa a conversa em edificação.</div>'}
       <div class="linha-msg"><input id="nova-msg" placeholder="Escreve a mensagem..." onkeydown="if(event.key==='Enter')enviarMensagem(this.nextElementSibling)">
       <button class="btn" onclick="enviarMensagem(this)">Enviar</button></div>`;
     dados.mensagens.forEach(m => { if (m.deId === conversaCom) m.lida = true; });
-    api('marcarMensagensLidas', { deId: conversaCom });
+    if (conversaLidaPara !== conversaCom) {
+      conversaLidaPara = conversaCom;
+      api('marcarMensagensLidas', { deId: conversaCom });
+    }
+    const abrirAgora = conversaScrollId !== conversaCom;
+    const cresceu = msgs.length > conversaScrollQtd;
+    conversaScrollId = conversaCom; conversaScrollQtd = msgs.length;
+    if (abrirAgora || cresceu)
+      setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 0);
     return;
   }
   const todos = dados.membros.filter(m => m.id !== dados.eu.id);
@@ -697,11 +737,15 @@ function vMensagens() {
       ? '<button class="btn sec peq" onclick="novaConversa=false;desenhar()">← Voltar às conversas</button><p class="meta">Escolhe com quem queres conversar:</p>'
       : '<button class="btn peq" onclick="novaConversa=true;desenhar()">Nova conversa</button>') +
     (outros.map(m => {
-    const naoLidas = dados.mensagens.filter(x => x.deId === m.id && x.paraId === dados.eu.id && !x.lida).length;
-    const temConversa = dados.mensagens.some(x => x.deId === m.id || x.paraId === m.id);
+    const conversa = dados.mensagens.filter(x => x.deId === m.id || x.paraId === m.id);
+    const ultima = conversa[conversa.length - 1];
+    const naoLidas = conversa.filter(x => x.deId === m.id && x.paraId === dados.eu.id && !x.lida).length;
+    const meta = [naoLidas ? naoLidas + ' nova(s)' : '',
+                  ultima ? tempoRelativo(ultima.criadoEm) : ''].filter(Boolean).join(' · ');
     return `<div class="cartao" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-      <div style="flex:1;cursor:pointer" onclick="conversaCom='${m.id}';desenhar()">${cabecalhoMembro(m, naoLidas ? naoLidas + ' nova(s)' : '')}</div>
-      ${temConversa ? `<button title="Apagar conversa" style="background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;flex:none" onclick="apagarConversa('${m.id}')"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>` : ''}</div>`;
+      <div style="flex:1;cursor:pointer;min-width:0" onclick="conversaCom='${m.id}';desenhar()">${cabecalhoMembro(m, meta)}
+      ${ultima ? `<div class="meta" style="margin:4px 0 0 56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ultima.deId === dados.eu.id ? 'Tu: ' : ''}${esc(ultima.texto)}</div>` : ''}</div>
+      ${ultima ? `<button class="btn-lixo" style="flex:none" title="Apagar conversa" aria-label="Apagar conversa" onclick="apagarConversa('${m.id}')">${ICO_LIXO}</button>` : ''}</div>`;
   }).join('') || (novaConversa
     ? '<div class="cartao vazio"><b>Ainda não há outros membros aprovados</b>Quando a direção aprovar novos irmãos, eles aparecem aqui.</div>'
     : '<div class="cartao vazio"><b>Ainda não tens conversas</b>Toca em Nova conversa para falares com um irmão.</div>'));
@@ -713,6 +757,7 @@ async function apagarConversa(outroId) {
   if (!d.ok) { avisar(d.erro || 'Não foi possível apagar.'); recarregar(); }
 }
 async function apagarMensagem(id) {
+  if (String(id).startsWith('temp')) return;
   const msg = dados.mensagens.find(m => m.id === id);
   const minha = msg && msg.deId === dados.eu.id;
   const botoes = minha
@@ -772,6 +817,7 @@ async function palavraAdicionar(btn) {
   else { avisar(d.erro); fim(); }
 }
 async function palavraRemover(id, btn) {
+  if (!await confirmarJMUT('Remover da Palavra','Tens a certeza? O item sai da aba Palavra para todos.','Remover')) return;
   const fim = ocupado(btn, 'A remover…');
   const antes = dados.palavra;
   dados.palavra = dados.palavra.filter(i => i.id !== id); desenhar();
@@ -785,7 +831,8 @@ function vOracao() {
     <div class="cartao"><textarea id="novo-pedido" rows="3" placeholder="Escreve o teu pedido de oração..."></textarea>
     <div class="acoes"><button class="btn" onclick="pedirOracao(this)">Publicar pedido</button></div></div>` +
     (dados.oracoes.length ? dados.oracoes.map(o => `<div class="cartao" id="oracao-${o.id}">${cabecalhoMembro(membro(o.membroId), tempoRelativo(o.criadoEm))}<p>${esc(o.texto)}</p>
-      <div class="acoes"><button class="btn ${o.meuApoio ? '' : 'sec'} peq" onclick="orarPor('${o.id}')">Estou a orar por ti (${o.apoios})</button></div></div>`).join('')
+      <div class="acoes" style="align-items:center"><button class="btn ${o.meuApoio ? '' : 'sec'} peq" onclick="orarPor('${o.id}')">Estou a orar por ti (${o.apoios})</button>
+      ${(o.membroId === dados.eu.id || souAdmin()) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar pedido" aria-label="Apagar pedido de oração" onclick="apagarOracao('${o.id}')">${ICO_LIXO}</button>` : ''}</div></div>`).join('')
     : `<div class="cartao vazio"><b>Ainda não há pedidos de oração</b>Deixa o teu pedido acima e os irmãos intercedem contigo.</div>`);
 }
 async function pedirOracao(btn) {
@@ -800,6 +847,13 @@ async function pedirOracao(btn) {
     const el = $('#novo-pedido'); if (el) el.value = texto; avisar(d.erro); }
   fim();
 }
+async function apagarOracao(id) {
+  if (String(id).startsWith('temp')) return;
+  if (!await confirmarJMUT('Apagar pedido de oração','Tens a certeza? O pedido será removido.','Apagar')) return;
+  dados.oracoes = dados.oracoes.filter(o => o.id !== id); desenhar();
+  const d = await api('apagarOracao', { oracaoId: id });
+  if (!d.ok) { avisar(d.erro || 'Não foi possível apagar.'); recarregar(true); }
+}
 async function orarPor(id) {
   const o = dados.oracoes.find(x => x.id === id); if (!o) return;
   o.meuApoio = !o.meuApoio; o.apoios += o.meuApoio ? 1 : -1; desenhar();
@@ -807,21 +861,34 @@ async function orarPor(id) {
   if (!d.ok) { o.meuApoio = !o.meuApoio; o.apoios += o.meuApoio ? 1 : -1; desenhar(); avisar(d.erro); }
 }
 
+function origemAlerta(n) {
+  const t = n.texto || '';
+  if (t.startsWith('A tua conta foi aprovada')) return 'JMUT';
+  const sufixos = [' disse Amém à tua publicação.',
+                   ' comentou a tua publicação.',
+                   ' está a orar por ti.'];
+  for (const suf of sufixos)
+    if (t.endsWith(suf)) return t.slice(0, -suf.length) || 'JMUT';
+  return 'JMUT';
+}
 function vAlertas() {
-  const origem = n => (n.texto.match(/^([^ ]+(?: [^ ]+){0,2}?) (comentou|disse|enviou|apoiou|começou|criou|foi|teve|recebeu)/) || [])[1] || 'JMUT';
-  const lista = alertaAberto ? dados.notificacoes.filter(n => origem(n) === alertaAberto) : null;
+  const lista = alertaAberto
+    ? dados.notificacoes.filter(n => origemAlerta(n) === alertaAberto) : null;
   if (lista) {
-    if (lista.some(n => !n.lida)) { lista.forEach(n => n.lida = true); api('marcarAlertasLidos'); }
+    // Abrir o grupo NAO marca nada como lido: cada alerta so
+    // fica lido quando esse alerta e aberto.
     $('#app').innerHTML = `<button class="btn sec peq" onclick="alertaAberto=null;desenhar()">← Alertas</button>
       <h2>${esc(alertaAberto)}</h2>` +
-      (lista.map(n => `<div class="cartao" style="${n.lida ? 'opacity:.6' : ''};cursor:pointer" onclick="abrirAlerta('${n.tipo}','${n.refId || ''}')"><div style="display:flex;justify-content:space-between;gap:10px"><div>${esc(n.texto)}
-        <div class="meta">${tempoRelativo(n.criadoEm)}</div></div>
-        <button title="Apagar alerta" style="background:none;border:0;color:#6C1C65;opacity:.8;cursor:pointer;flex:none" onclick="apagarAlerta('${n.id}')"><svg viewBox="0 0 24 24" style="width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button></div></div>`).join('')
+      (lista.map(n => `<div class="cartao" style="${n.lida ? 'opacity:.6' : ''};cursor:pointer" onclick="abrirAlerta('${n.id}','${n.tipo}','${n.refId || ''}')"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div>${esc(n.texto)}
+        <div class="meta">${tempoRelativo(n.criadoEm)}${n.lida ? '' : ' · novo'}</div></div>
+        <button class="btn-lixo" style="flex:none" title="Apagar alerta" aria-label="Apagar alerta" onclick="event.stopPropagation();apagarAlerta('${n.id}')">${ICO_LIXO}</button></div></div>`).join('')
         || '<p class="meta">Sem alertas desta origem.</p>');
     return;
   }
   const grupos = {};
-  dados.notificacoes.forEach(n => { const o = origem(n); grupos[o] = grupos[o] || { total: 0, novas: 0 }; grupos[o].total++; if (!n.lida) grupos[o].novas++; });
+  dados.notificacoes.forEach(n => { const o = origemAlerta(n);
+    grupos[o] = grupos[o] || { total: 0, novas: 0 };
+    grupos[o].total++; if (!n.lida) grupos[o].novas++; });
   $('#app').innerHTML = `<h2>Alertas</h2>
     <button class="btn sec peq" onclick="limparAlertas(this)">Limpar alertas lidos</button>` +
     (Object.keys(grupos).map(o => `<div class="cartao" style="cursor:pointer" onclick="alertaAberto='${o.replace(/'/g, "\\'")}';desenhar()">
@@ -829,7 +896,9 @@ function vAlertas() {
       <div class="meta">${grupos[o].total} alerta(s) — toca para ver</div></div>`).join('')
       || '<div class="cartao vazio"><b>Sem alertas</b>Quando um irmão comentar, disser Amém ou orar por ti, aparece aqui.</div>');
 }
-function abrirAlerta(tipo, refId) {
+function abrirAlerta(id, tipo, refId) {
+  const n = dados.notificacoes.find(x => x.id === id);
+  if (n && !n.lida) { n.lida = true; api('marcarAlertaLido', { alertaId: id }); }
   alertaAberto = null;
   mostrar(tipo === 'oracao' ? 'oracao' : 'mural');
   if (refId) setTimeout(() => {
@@ -846,11 +915,6 @@ async function limparAlertas(btn) {
   if (!await confirmarJMUT('Limpar alertas','Limpar todos os alertas já lidos?','Limpar')) return;
   dados.notificacoes = dados.notificacoes.filter(n => !n.lida); desenhar();
   await api('limparAlertasLidos');
-}
-async function marcarAlertas(btn) {
-  const fim = ocupado(btn, 'A guardar…');
-  dados.notificacoes.forEach(n => n.lida = true); desenhar();
-  await api('marcarAlertasLidos'); fim();
 }
 
 function vPerfil() {
@@ -930,8 +994,9 @@ function vPerfilPublico() {
     <h3>Publicações</h3>` + (posts.map(p => `<div class="cartao">
       <div class="meta">${tempoRelativo(p.criadoEm)}</div>
       ${p.texto ? `<p>${esc(p.texto)}</p>` : ''}
-      ${p.imagem ? `<img class="foto-post" loading="lazy" decoding="async" src="${p.imagem}" alt="Foto da publicação" onclick="verImagem(this.src)">` : ''}
-      <div class="meta" style="margin-top:8px">Amém (${p.amens})</div></div>`).join('')
+      ${imagemPost(p)}
+      <div class="acoes" style="align-items:center"><span class="meta">Amém (${p.amens})</span>
+      ${(p.membroId === dados.eu.id || souAdmin()) ? `<button class="btn-lixo" style="margin-left:auto" title="Apagar publicação" aria-label="Apagar publicação" onclick="apagarPublicacao('${p.id}')">${ICO_LIXO}</button>` : ''}</div></div>`).join('')
       || '<div class="cartao vazio"><b>Sem publicações</b>Este irmão ainda não publicou no mural.</div>');
 }
 
@@ -1015,7 +1080,7 @@ function vInstalar() {
 }
 async function instalar() {
   if (promptInstalar) { promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; }
-  else avisar('No iPhone: Partilhar → Adicionar ao ecrã principal. No Android/Chrome: menu ⋮ → Instalar aplicação.');
+  else avisar('No iPhone: Partilhar → Adicionar ao ecrã principal. No Android/Chrome: menu do navegador → Instalar aplicação.');
 }
 
 function vAjuda() {
@@ -1023,7 +1088,8 @@ function vAjuda() {
     <div class="cartao"><b>Bem-vindo à Rede Social Cristã JMUT</b><p>Um espaço de comunhão dos Jovens da Mensagem do Último Tempo: partilha a Palavra, ora pelos irmãos e conversa em edificação.</p></div>
     <div class="cartao"><b>Mural</b><p>Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. A foto fica visível por 7 dias; depois some só a foto e o texto fica. No topo encontras o versículo do dia. Puxa para baixo para atualizar.</p></div>
     <div class="cartao"><b>Notificações</b><p>Em Mais → Instalar podes ativar as notificações para seres avisado de mensagens e alertas novos no telemóvel.</p></div>
-    <div class="cartao"><b>Mensagens</b><p>Conversa em privado com os membros. Podes apagar as tuas mensagens, comentários e publicações no ícone do balde; a direção pode remover conteúdo inadequado de qualquer membro.</p></div>
+    <div class="cartao"><b>Mensagens</b><p>Conversa em privado com os membros. Dentro da conversa, o balde em cada mensagem apaga essa mensagem: nas tuas podes escolher «só para mim» ou «para todos»; nas recebidas, «só para mim». Na lista, o balde apaga a conversa só da tua conta. Também podes apagar as tuas publicações, fotos, comentários e pedidos de oração no balde; a direção pode remover conteúdo inadequado de qualquer membro.</p></div>
+    <div class="cartao"><b>Alertas</b><p>Os alertas de comentários, Améns e orações ficam agrupados por pessoa em Mais → Alertas. Tocar num alerta leva-te ao ponto exato e só esse alerta fica lido. Mensagens novas aparecem no distintivo de Mensagens.</p></div>
     <div class="cartao"><b>Palavra e Oração</b><p>Na Palavra encontras pregações, vídeos e meditações. Na Oração deixas o teu pedido e intercedes pelos pedidos dos irmãos.</p></div>
     <div class="cartao"><b>Perfil e selos</b><p>Tocar na foto abre a foto em tamanho total; tocar no nome abre o perfil. Selo roxo: conta verificada. Selo dourado: conta premium.</p></div>
     <div class="cartao"><b>Instalar no telefone</b><p>Na aba Instalar tens os passos para colocar o ícone da rede no ecrã principal, como uma aplicação.</p></div>
@@ -1033,99 +1099,6 @@ function vAjuda() {
     <div class="cartao"><b>Direção (só para administradores)</b><p>Em Mais → Direção aprovas ou recusas contas, promoves administradores e ativas selos verificados/premium. Como administrador podes apagar qualquer comentário inadequado no ícone do balde.</p></div>
     <div class="cartao"><b>Acesso</b><p>Em Mais → Acesso fica registada a preferência de acesso fechado ou aberto da rede.</p></div>` : '';
   $('#app').innerHTML = '<h2>Ajuda</h2>' + comum + direcao;
-}
-
-// ---------- modo demonstração local (sem servidor) ----------
-function demoBase() {
-  let b = JSON.parse(localStorage.getItem('jmut_demo') || 'null');
-  if (!b) {
-    b = { membros: [
-        { id:'m1', nome:'Direção JMUT', email:'direcao@jmut.demo', senha:'demo1234', bio:'Conta oficial da direção.', cidade:'São Paulo', pais:'Brasil', igreja:'', foto:'', papel:'direcao', seloVerificado:true, seloPremium:false, estado:'Aprovado' },
-        { id:'m2', nome:'Membro Exemplo', email:'membro@jmut.demo', senha:'demo1234', bio:'Shalom!', cidade:'Luanda', pais:'Angola', igreja:'', foto:'', papel:'membro', seloVerificado:false, seloPremium:false, estado:'Aprovado' }],
-      publicacoes: [{ id:'p1', membroId:'m1', texto:'Bem-vindos à Rede Social Cristã JMUT. A Palavra de Deus é o que nos une.', oficial:true, criadoEm:new Date().toISOString() }],
-      comentarios: [], amens: [], mensagens: [],
-      palavra: [{ id:'w1', titulo:'Pregações do irmão William Branham (áudio em português)', tipo:'Pregação', link:'https://branham.org/home', descricao:'Fonte oficial da Mensagem.' }],
-      oracoes: [], apoios: [], notificacoes: [], acesso: 'fechado', sessao: null };
-    localStorage.setItem('jmut_demo', JSON.stringify(b));
-  }
-  return b;
-}
-function demoGuardar(b) { localStorage.setItem('jmut_demo', JSON.stringify(b)); }
-function demoPublico(m) { const { senha, email, ...resto } = m; return resto; }
-async function demoApi(acao, p) {
-  const b = demoBase();
-  const uid = () => 'id' + Math.random().toString(36).slice(2, 10);
-  const notificar = (id, tipo, texto) => b.notificacoes.unshift({ id: uid(), membroId: id, tipo, texto, lida: false, criadoEm: new Date().toISOString() });
-  if (acao === 'registar') {
-    if (b.membros.some(m => m.email.toLowerCase() === String(p.email).toLowerCase())) return { ok:false, erro:'E-mail já registado.' };
-    b.membros.push({ id: uid(), nome: p.nome, email: p.email, senha: p.senha, bio:'', cidade: p.cidade||'', pais: p.pais||'',
-      igreja: p.igreja||'', foto:'', papel:'membro', seloVerificado:false, seloPremium:false, estado:'Pendente' });
-    demoGuardar(b); return { ok:true, mensagem:'Registo recebido (demonstração). Entra como direção para aprovar.' };
-  }
-  if (acao === 'entrar') {
-    const m = b.membros.find(x => x.email.toLowerCase() === String(p.email||'').toLowerCase() && x.senha === p.senha);
-    if (!m) return { ok:false, erro:'E-mail ou senha incorretos.' };
-    if (m.estado !== 'Aprovado') return { ok:false, erro:'Conta ainda pendente de aprovação.' };
-    b.sessao = m.id; demoGuardar(b); return { ok:true, token:'demo', membro: demoPublico(m) };
-  }
-  if (acao === 'recuperarSenha') return { ok:true };
-  const eu = b.membros.find(m => m.id === b.sessao && m.estado === 'Aprovado');
-  if (!eu) return { ok:false, erro:'Sessão expirada.' };
-  const admin = eu.papel === 'admin' || eu.papel === 'direcao';
-  let r = { ok:true };
-  if (acao === 'sair') b.sessao = null;
-  else if (acao === 'estado') {
-    r = { ok:true, eu: demoPublico(eu),
-      membros: b.membros.filter(m => m.estado === 'Aprovado').map(demoPublico),
-      publicacoes: [...b.publicacoes].reverse().map(post => ({ ...post,
-        amens: b.amens.filter(a => a.publicacaoId === post.id).length,
-        meuAmem: b.amens.some(a => a.publicacaoId === post.id && a.membroId === eu.id),
-        comentarios: b.comentarios.filter(c => c.publicacaoId === post.id) })),
-      mensagens: b.mensagens.filter(m => m.deId === eu.id || m.paraId === eu.id),
-      palavra: [...b.palavra].reverse(),
-      oracoes: [...b.oracoes].reverse().map(o => ({ ...o,
-        apoios: b.apoios.filter(a => a.oracaoId === o.id).length,
-        meuApoio: b.apoios.some(a => a.oracaoId === o.id && a.membroId === eu.id) })),
-      notificacoes: b.notificacoes.filter(n => n.membroId === eu.id),
-      pendentes: admin ? b.membros.filter(m => m.estado === 'Pendente').map(m => ({ ...demoPublico(m), email: m.email })) : [],
-      acesso: eu.papel === 'direcao' ? b.acesso : null };
-  }
-  else if (acao === 'publicar') b.publicacoes.push({ id: uid(), membroId: eu.id, texto: p.texto, imagem: p.imagem || '', oficial: admin && !!p.oficial, criadoEm: new Date().toISOString() });
-  else if (acao === 'apagarPublicacao') { const post = b.publicacoes.find(x => x.id === p.publicacaoId);
-    if (post && (admin || post.membroId === eu.id)) b.publicacoes = b.publicacoes.filter(x => x.id !== p.publicacaoId); }
-  else if (acao === 'guardarSubscricaoPush') { /* demonstração: nada a guardar */ }
-  else if (acao === 'amem') { const i = b.amens.findIndex(a => a.publicacaoId === p.publicacaoId && a.membroId === eu.id);
-    if (i >= 0) b.amens.splice(i, 1); else { b.amens.push({ id: uid(), publicacaoId: p.publicacaoId, membroId: eu.id });
-      const post = b.publicacoes.find(x => x.id === p.publicacaoId);
-      if (post && post.membroId !== eu.id) notificar(post.membroId, 'amem', eu.nome + ' disse Amém à tua publicação.'); } }
-  else if (acao === 'comentar') { b.comentarios.push({ id: uid(), publicacaoId: p.publicacaoId, membroId: eu.id, texto: p.texto });
-    const post = b.publicacoes.find(x => x.id === p.publicacaoId);
-    if (post && post.membroId !== eu.id) notificar(post.membroId, 'comentario', eu.nome + ' comentou a tua publicação.'); }
-  else if (acao === 'enviarMensagem') { b.mensagens.push({ id: uid(), deId: eu.id, paraId: p.paraId, texto: p.texto, lida: false, criadoEm: new Date().toISOString() });
-    notificar(p.paraId, 'mensagem', 'Nova mensagem de ' + eu.nome + '.'); }
-  else if (acao === 'marcarMensagensLidas') b.mensagens.forEach(m => { if (m.paraId === eu.id && m.deId === p.deId) m.lida = true; });
-  else if (acao === 'palavraAdicionar') { if (!admin) return { ok:false, erro:'Só a direção.' };
-    b.palavra.push({ id: uid(), titulo: p.titulo, tipo: p.tipo, link: p.link, descricao: p.descricao }); }
-  else if (acao === 'palavraRemover') b.palavra = b.palavra.filter(i => i.id !== p.id);
-  else if (acao === 'pedirOracao') b.oracoes.push({ id: uid(), membroId: eu.id, texto: p.texto, criadoEm: new Date().toISOString() });
-  else if (acao === 'orarPor') { const i = b.apoios.findIndex(a => a.oracaoId === p.oracaoId && a.membroId === eu.id);
-    if (i >= 0) b.apoios.splice(i, 1); else { b.apoios.push({ id: uid(), oracaoId: p.oracaoId, membroId: eu.id });
-      const ped = b.oracoes.find(x => x.id === p.oracaoId);
-      if (ped && ped.membroId !== eu.id) notificar(ped.membroId, 'oracao', eu.nome + ' está a orar por ti.'); } }
-  else if (acao === 'marcarAlertasLidos') b.notificacoes.forEach(n => { if (n.membroId === eu.id) n.lida = true; });
-  else if (acao === 'atualizarPerfil') ['nome','bio','cidade','pais','igreja','foto'].forEach(c => { if (p[c] !== undefined) eu[c] = p[c]; });
-  else if (acao === 'trocarSenha') { if (eu.senha !== p.senhaAtual) return { ok:false, erro:'Senha atual incorreta.' }; eu.senha = p.novaSenha; }
-  else if (acao === 'aprovarConta' || acao === 'recusarConta') { const a = b.membros.find(m => m.id === p.membroId);
-    if (a) { a.estado = acao === 'aprovarConta' ? 'Aprovado' : 'Recusado';
-      if (acao === 'aprovarConta') notificar(a.id, 'aprovacao', 'A tua conta foi aprovada. Bem-vindo(a)!'); } }
-  else if (acao === 'definirPapel') { if (eu.papel !== 'direcao') return { ok:false, erro:'Só a direção principal.' };
-    const a = b.membros.find(m => m.id === p.membroId);
-    if (a && a.papel !== 'direcao') a.papel = p.papel; }
-  else if (acao === 'definirSelo') { const a = b.membros.find(m => m.id === p.membroId);
-    if (a) a[p.selo === 'premium' ? 'seloPremium' : 'seloVerificado'] = !!p.ativo; }
-  else if (acao === 'definirAcesso') b.acesso = p.modo;
-  else return { ok:false, erro:'Ação desconhecida: ' + acao };
-  demoGuardar(b); return r;
 }
 
 if (token) recarregar(); else telaEntrada();
