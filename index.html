@@ -280,11 +280,11 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js')
     .then(r => { registoSW = r; }).catch(() => {});
 }
-// Chave pública VAPID futura: quando existir servidor de push,
-// colar aqui a chave pública e a subscrição passa a ser guardada
-// no motor (ação guardarSubscricaoPush). Sem ela, funcionam as
-// notificações locais com a app aberta ou em segundo plano.
-const VAPID_PUBLIC_KEY = '';
+// Chave pública VAPID do servidor de push (a privada vive só
+// nos Secrets da Edge Function "notificar"). Com ela, a
+// subscrição do aparelho é guardada no motor e o telemóvel
+// recebe notificações mesmo com a aplicação fechada.
+const VAPID_PUBLIC_KEY = 'BCh5aIQBnFaNk5kmZKN6JWXXpXeheXhynonia3Eryl5Ymkvk0Wnrapf1DgS4ziWWum9OupnPmAFz3es5h0JtRjU';
 function urlBase64ParaUint8(base64) {
   const pad = '='.repeat((4 - base64.length % 4) % 4);
   const b = (base64 + pad).replace(/-/g, '+').replace(/_/g, '/');
@@ -337,6 +337,20 @@ function atualizarBadgeApp() {
     else if ('clearAppBadge' in navigator) navigator.clearAppBadge();
   } catch (e) {}
 }
+// Dispara o processamento da fila de e-mails/push (Edge
+// Function "notificar"). O disparo principal é o webhook da
+// base de dados; isto é a reserva, para nada ficar à espera.
+let ultimaFila = 0;
+function processarFila(forcar) {
+  const agora = Date.now();
+  if (!forcar && agora - ultimaFila < 5 * 60 * 1000) return;
+  ultimaFila = agora;
+  fetch(SUPABASE_URL + '/functions/v1/notificar', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+    body: '{}' }).catch(() => {});
+}
+const ACOES_QUE_NOTIFICAM = ['registar', 'recuperarSenha', 'aprovarConta',
+  'enviarMensagem', 'amem', 'comentar', 'orarPor'];
 async function api(acao, extra = {}) {
   const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 30000);
   try {
@@ -344,7 +358,9 @@ async function api(acao, extra = {}) {
       headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY,
                  'Authorization': 'Bearer ' + SUPABASE_KEY },
       body: JSON.stringify({ p: { acao, token, ...extra } }), signal: ctrl.signal });
-    return await r.json();
+    const d = await r.json();
+    if (d && d.ok && ACOES_QUE_NOTIFICAM.indexOf(acao) >= 0) processarFila(true);
+    return d;
   } catch (e) {
     return { ok: false, erro: 'Ligação lenta ou sem resposta do servidor. Espera uns segundos e tenta outra vez.' };
   } finally { clearTimeout(t); }
@@ -402,6 +418,7 @@ async function recarregar(forcar) {
       d.oracoes.map(o => [o.id, o.texto, o.apoios, o.meuApoio]),
       d.palavra.map(i => [i.id, i.titulo, i.tipo, i.link, i.descricao]),
       d.pendentes.map(m => m.id), d.acesso]);
+    processarFila(false);
     dados = d; mapaMembros = {}; d.membros.forEach(m => mapaMembros[m.id] = m);
     atualizarBadgeApp();
     if (forcar || assinatura !== ultimoEstado) { ultimoEstado = assinatura; desenhar(); }
@@ -456,7 +473,7 @@ function telaEntrada(modo = 'entrar') { var sp=document.getElementById('splash')
       <button class="btn-sec" onclick="telaEntrada('recuperar')">Esqueci a minha senha</button><p id="msg"></p><div style="text-align:center;margin-top:34px;color:#8a7a88;font-size:14px;line-height:1.6">Deus te abençoe. Bem-vindo!<div style="margin-top:10px;font-size:12px;letter-spacing:.5px">© 2026 JMUT</div><div style="display:flex;gap:14px;justify-content:center;margin-top:18px">
 <a href="https://www.facebook.com/jmutnews" target="_blank" rel="noopener" title="Facebook JMUT News" style="width:42px;height:42px;border-radius:50%;border:1.5px solid #6C1C65;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:#6C1C65;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V9H6.5v3.5H9V21h3.8v-8.5h2.9l.6-3.5h-3.5V6.8c0-.5.4-.8.9-.8H15Z"/></svg></a>
 <a href="https://www.instagram.com/jmut_news" target="_blank" rel="noopener" title="Instagram JMUT News" style="width:42px;height:42px;border-radius:50%;border:1.5px solid #6C1C65;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:#6C1C65;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".7"/></svg></a>
-<a href="http://jmutnews.negocio.site/" target="_blank" rel="noopener" title="Site JMUT News" style="width:42px;height:42px;border-radius:50%;border:1.5px solid #6C1C65;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:#6C1C65;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9Z"/></svg></a>
+<a href="#" onclick="event.preventDefault();avisar('O site oficial da JMUT News está em desenvolvimento. Brevemente.')" title="Site JMUT News — brevemente" style="width:42px;height:42px;border-radius:50%;border:1.5px solid #6C1C65;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:#6C1C65;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9Z"/></svg></a>
 </div></div></div>`;
   }
 }
@@ -472,13 +489,35 @@ async function registar(btn) { const fim = ocupado(btn, 'A criar conta…');
   const d = await api('registar', { nome: $('#r-nome').value, email, senha: $('#r-senha').value,
     cidade: $('#r-cidade').value, pais: $('#r-pais').value, igreja: $('#r-igreja').value });
   if (d.ok) { telaEntrada('entrar'); $('#e-email').value = email;
-    $('#msg').textContent = d.mensagem + ' Agora entra com o teu e-mail e senha.'; }
+    $('#msg').textContent = d.mensagem; }
   else { fim(); $('#msg').textContent = d.erro; }
 }
 async function recuperar(btn) {
   const fim = ocupado(btn, 'A enviar…');
   await api('recuperarSenha', { email: $('#rec-email').value }); fim();
   $('#msg').textContent = 'Se existir uma conta com esse e-mail, enviámos o link de recuperação (válido por 1 hora).';
+}
+// Ecrã do link de recuperação (?recuperar=TOKEN no e-mail).
+let tokenRecuperacao = '';
+function telaNovaSenha() { var sp=document.getElementById('splash'); if(sp) sp.remove(); setTimeout(aplicarLogos, 0);
+  $('#topo').classList.add('oculto'); $('#abas').classList.add('oculto');
+  $('#app').innerHTML = `<div class="entrada"><img class="logo" data-logo="completo" alt="JMUT Rede Social Cristã">
+    <h2>Nova senha</h2><p>Cria a tua nova senha para entrares na Rede Social Cristã JMUT.</p>
+    <input id="ns-senha" type="password" placeholder="Nova senha (mínimo 6 caracteres)" onkeydown="if(event.key==='Enter')guardarNovaSenha(document.querySelector('.entrada .btn'))">
+    <input id="ns-senha2" type="password" placeholder="Repete a nova senha" onkeydown="if(event.key==='Enter')guardarNovaSenha(document.querySelector('.entrada .btn'))">
+    <button class="btn" style="width:100%" onclick="guardarNovaSenha(this)">Guardar nova senha</button>
+    <button class="btn-sec" onclick="telaEntrada('entrar')">Voltar</button><p id="msg"></p></div>`;
+}
+async function guardarNovaSenha(btn) {
+  if ($('#ns-senha').value !== $('#ns-senha2').value) {
+    $('#msg').textContent = 'As senhas não coincidem. Tenta outra vez.'; return;
+  }
+  const fim = ocupado(btn, 'A guardar…');
+  const d = await api('redefinirSenha', { token: tokenRecuperacao, senha: $('#ns-senha').value });
+  fim();
+  if (d.ok) { tokenRecuperacao = ''; telaEntrada('entrar');
+    $('#msg').textContent = 'Senha alterada. Já podes entrar com a nova senha.'; }
+  else $('#msg').textContent = d.erro;
 }
 async function sair() { try { await api('sair'); } catch (e) {}
   token = ''; dados = null; localStorage.removeItem('jmut_token'); telaEntrada(); }
@@ -1087,7 +1126,7 @@ function vAjuda() {
   const comum = `
     <div class="cartao"><b>Bem-vindo à Rede Social Cristã JMUT</b><p>Um espaço de comunhão dos Jovens da Mensagem do Último Tempo: partilha a Palavra, ora pelos irmãos e conversa em edificação.</p></div>
     <div class="cartao"><b>Mural</b><p>Publica textos e fotos, comenta e diz Amém às publicações dos irmãos. A foto fica visível por 7 dias; depois some só a foto e o texto fica. No topo encontras o versículo do dia. Puxa para baixo para atualizar.</p></div>
-    <div class="cartao"><b>Notificações</b><p>Em Mais → Instalar podes ativar as notificações para seres avisado de mensagens e alertas novos no telemóvel.</p></div>
+    <div class="cartao"><b>Notificações</b><p>Em Mais → Instalar podes ativar as notificações para seres avisado de mensagens e alertas novos no telemóvel, mesmo com a aplicação fechada. No iPhone, instala primeiro a aplicação no ecrã principal.</p></div>
     <div class="cartao"><b>Mensagens</b><p>Conversa em privado com os membros. Dentro da conversa, o balde em cada mensagem apaga essa mensagem: nas tuas podes escolher «só para mim» ou «para todos»; nas recebidas, «só para mim». Na lista, o balde apaga a conversa só da tua conta. Também podes apagar as tuas publicações, fotos, comentários e pedidos de oração no balde; a direção pode remover conteúdo inadequado de qualquer membro.</p></div>
     <div class="cartao"><b>Alertas</b><p>Os alertas de comentários, Améns e orações ficam agrupados por pessoa em Mais → Alertas. Tocar num alerta leva-te ao ponto exato e só esse alerta fica lido. Mensagens novas aparecem no distintivo de Mensagens.</p></div>
     <div class="cartao"><b>Palavra e Oração</b><p>Na Palavra encontras pregações, vídeos e meditações. Na Oração deixas o teu pedido e intercedes pelos pedidos dos irmãos.</p></div>
@@ -1101,7 +1140,12 @@ function vAjuda() {
   $('#app').innerHTML = '<h2>Ajuda</h2>' + comum + direcao;
 }
 
-if (token) recarregar(); else telaEntrada();
+const paramRecuperar = new URLSearchParams(location.search).get('recuperar');
+if (paramRecuperar) {
+  tokenRecuperacao = paramRecuperar;
+  history.replaceState(null, '', location.pathname);
+  telaNovaSenha();
+} else if (token) recarregar(); else telaEntrada();
 setInterval(() => {
   if (!token || !dados) return;
   const ativo = document.activeElement;
