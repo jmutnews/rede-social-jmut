@@ -972,7 +972,11 @@ function vPerfil() {
     <input id="pf-senha-atual" type="password" placeholder="Senha atual">
     <input id="pf-senha-nova" type="password" placeholder="Nova senha">
     <button class="btn sec" onclick="trocarSenha(this)">Trocar senha</button></div>
-    <button class="btn sec" onclick="sair()">Sair</button>`;
+    <button class="btn sec" onclick="sair()">Sair</button>
+    ${eu.papel !== 'direcao' ? `<div class="cartao" style="margin-top:14px"><h3>Excluir a minha conta</h3>
+    <p class="meta">Apaga definitivamente a conta, publicações, comentários, mensagens e orações. Não há volta atrás.</p>
+    <input id="pf-senha-excluir" type="password" placeholder="Confirma com a tua senha">
+    <button class="btn sec" onclick="excluirMinhaConta(this)">Excluir a minha conta</button></div>` : ''}`;
 }
 function mudarFoto(input) {
   const f = input.files[0]; if (!f) return;
@@ -1056,7 +1060,14 @@ function vDirecao() {
         : `<button class="btn sec peq" onclick="definirPapel('${m.id}','admin',this)">Promover a administrador</button>`) : ''}
       <button class="btn sec peq" onclick="definirSelo('${m.id}','verificado',${!m.seloVerificado},this)">${m.seloVerificado ? 'Desativar' : 'Ativar'} selo verificado</button>
       <button class="btn sec peq" onclick="definirSelo('${m.id}','premium',${!m.seloPremium},this)">${m.seloPremium ? 'Desativar' : 'Ativar'} selo premium</button>
-      </div></div>`).join('');
+      ${m.papel !== 'direcao' && m.id !== dados.eu.id ? `<button class="btn sec peq" onclick="suspenderConta('${m.id}')">Suspender</button>
+      <button class="btn sec peq" onclick="excluirConta('${m.id}')">Excluir conta</button>` : ''}
+      </div></div>`).join('') +
+    '<h3>Contas suspensas</h3>' + ((dados.suspensos || []).map(m => `<div class="cartao"><b>${esc(m.nome)}</b>
+      <div class="meta">${esc(m.email || '')} · ${m.suspensoAte ? 'suspensa até ' + new Date(m.suspensoAte).toLocaleDateString('pt-PT') : 'suspensão por tempo indeterminado'}${m.motivo ? ' · ' + esc(m.motivo) : ''}</div>
+      <div class="acoes"><button class="btn peq" onclick="reativarConta('${m.id}',this)">Reativar</button>
+      <button class="btn sec peq" onclick="excluirConta('${m.id}')">Excluir conta</button></div></div>`).join('')
+      || '<p class="meta">Nenhuma conta suspensa.</p>');
 }
 async function decidirConta(id, aprovar, btn) {
   const fim = ocupado(btn, aprovar ? 'A aprovar…' : 'A recusar…');
@@ -1081,6 +1092,44 @@ async function definirSelo(id, seloTipo, ativo, btn) {
     if (m) m[seloTipo === 'premium' ? 'seloPremium' : 'seloVerificado'] = ativo;
     desenhar(); }
   else { avisar(d.erro); fim(); }
+}
+
+async function excluirMinhaConta(btn) {
+  const senha = $('#pf-senha-excluir').value;
+  if (!senha) { avisar('Escreve a tua senha para confirmar.'); return; }
+  if (!await confirmarJMUT('Excluir a minha conta',
+    'Tens a certeza? A conta e todo o teu conteúdo serão apagados definitivamente. Não há volta atrás.',
+    'Excluir definitivamente')) return;
+  const fim = ocupado(btn, 'A excluir…');
+  const d = await api('excluirMinhaConta', { senha });
+  if (d.ok) { token = ''; dados = null; localStorage.removeItem('jmut_token'); telaEntrada();
+    avisar('A tua conta foi excluída. Que Deus te abençoe.'); }
+  else { avisar(d.erro); fim(); }
+}
+async function suspenderConta(id) {
+  const m = membro(id);
+  const dias = await janelaJMUT('Suspender conta',
+    'Suspender ' + esc(m.nome) + ' por quanto tempo? A pessoa não conseguirá entrar e o conteúdo dela fica oculto.',
+    [{ rotulo: '7 dias', valor: '7', principal: true },
+     { rotulo: '30 dias', valor: '30' },
+     { rotulo: 'Tempo indeterminado', valor: '0' },
+     { rotulo: 'Cancelar', valor: null }]);
+  if (!dias) return;
+  const d = await api('suspenderConta', { membroId: id, dias });
+  if (d.ok) recarregar(true); else avisar(d.erro);
+}
+async function reativarConta(id, btn) {
+  const fim = ocupado(btn, 'A reativar…');
+  const d = await api('reativarConta', { membroId: id });
+  if (d.ok) recarregar(true); else { avisar(d.erro); fim(); }
+}
+async function excluirConta(id) {
+  const m = membro(id) || (dados.suspensos || []).find(x => x.id === id) || {};
+  if (!await confirmarJMUT('Excluir conta',
+    'Excluir definitivamente a conta de ' + esc(m.nome || '') + '? Todo o conteúdo dessa pessoa será apagado. Não há volta atrás.',
+    'Excluir definitivamente')) return;
+  const d = await api('excluirConta', { membroId: id });
+  if (d.ok) recarregar(true); else avisar(d.erro);
 }
 
 function vAcesso() {
